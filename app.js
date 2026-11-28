@@ -1677,7 +1677,7 @@ function myPlanCard() {
 // Salva delle finestre: il salvataggio parte al primo tocco, e il clic che segue viene ignorato
 document.addEventListener("pointerdown", (e) => {
   const b = e.target.closest && e.target.closest("#dlg-body button.btn.primary[data-act]");
-  if (!b) { if (e.target.closest && e.target.closest("#dlg-body button")) e.preventDefault(); return; }
+  if (!b) return; // gli altri pulsanti restano normali: il clic deve arrivare
   e.preventDefault();
   window._saltaClic = true;
   setTimeout(() => { window._saltaClic = false; }, 600);
