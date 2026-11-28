@@ -2960,7 +2960,10 @@ function act(a, el) {
       S.plannedDinner = [...tolte, nuova].filter((x) => x && x.trim()).join("\n");
       S.planManual = false;
       S.lastAdded = nuova;
-      save(); toast(`${trovati[0].hit.name} bloccato per oggi (${pasto})`); render();
+      save(); render();
+      // la finestra dei preferiti si aggiorna subito: il tasto diventa Bloccato oggi
+      if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
+      toast(`${trovati[0].hit.name} bloccato per oggi (${pasto})`);
       break;
     }
     case "pl-pick": {
