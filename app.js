@@ -1507,6 +1507,9 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
     // quantita scelta da te per questo preferito: la uso cosi com'e
     const fissi = null; // la quantita non e mai fissata dai preferiti
     const bicchieri = (S.favGlasses || {})[nome] || (/albume/i.test(hit.name) ? bicchieriSugg(hit) : 0);
+    // bicchieri di albume: solo se le proteine mancano davvero, e non piu di quelle che servono
+    if (needP <= 5 && /albume/i.test(hit.name)) return;
+    if (/albume/i.test(hit.name) && bicchieri) bicchieri = Math.min(bicchieri, Math.max(1, Math.ceil(needP / Math.max(1, hit.p * 1.35))));
     if ((fissi || /albume/i.test(hit.name)) && bicchieri) { for (let k = 1; k <= bicchieri; k++) add(`${nome}, bicchiere ${k}`, fissi || 135, per); picked++; return; }
     // se i carboidrati di oggi sono gia al limite, un preferito con carboidrati non viene riproposto (resta nella lista)
     if (fissi && per[2] * fissi / 100 > 15 && per[2] * fissi / 100 > needC + 3) return;
