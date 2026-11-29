@@ -394,6 +394,22 @@ function vistaPrevisione() {
   return out.join("\n");
 }
 // proteine che mancano: albume (poche calorie, quasi zero carboidrati) e poi fesa di tacchino cruda, nei limiti di calorie rimaste
+// se tra i preferiti c'e un abbinamento con l'albume (per esempio Albume + JUST WHEY), l'albume proposto in piu va sempre abbinato
+function partnerAlbume() {
+  const r = (S.favFoods || []).find((x) => /albume/i.test(x) && x.includes("+"));
+  if (!r) return "";
+  const altro = r.split("+").map((x) => x.trim()).find((x) => !/albume/i.test(x));
+  return altro || "";
+}
+function albumeAbbinatoRighe(righe, g) {
+  const partner = partnerAlbume();
+  if (!partner) return null;
+  const nGia = righe.filter((l) => /^albume, bicchiere/i.test(l)).length;
+  const n = Math.max(1, Math.round(g / 135));
+  const out = [];
+  for (let k = 1; k <= n; k++) out.push(`Albume, bicchiere ${nGia + k}, 135 g con ${partner}, 15 g`);
+  return out;
+}
 function proteinFiller(k, righe) {
   const tg = targets(k), t = totals(k);
   const vista = righe.join("\n");
@@ -431,7 +447,11 @@ function proteinFiller(k, righe) {
     // le uova si contano a pezzi da 60 g
     const gRaw = Math.min(maxG, Math.round(needP / (pp / 100) / 10) * 10, Math.floor(kLeft / (kc / 100) / 10) * 10);
     const g = /uova/i.test(nome) ? Math.round(gRaw / 60) * 60 : gRaw;
-    if (g >= minG) { out.push(`${nome}, ${g} g`); needP -= g * pp / 100; kLeft -= g * kc / 100; }
+    if (g >= minG) {
+      const ab = nome === "Albume" ? albumeAbbinatoRighe(righe, g) : null;
+      if (ab) out.push(...ab); else out.push(`${nome}, ${g} g`);
+      needP -= g * pp / 100; kLeft -= g * kc / 100;
+    }
     // accanto alla proteina, l'insalata: poche calorie, e riempie il piatto
     if (!ha(/^insalata/i) && !escluso("Insalata", k) && kLeft >= 22) out.push("Insalata, 100 g");
   }
@@ -1253,7 +1273,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v427", "App version: v427")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v428", "App version: v428")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3330,7 +3350,7 @@ function act(a, el) {
         const albumeGia = tutte.filter((l) => /^albume\b/i.test(l.trim())).reduce((a, l) => a + gRiga(l), 0);
         if (pMancano > 5 && kRimaste > 20 && albumeGia < 400) {
           const g = Math.min(400 - albumeGia, Math.floor(kRimaste / 0.45 / 10) * 10, Math.ceil(pMancano / 0.107 / 10) * 10);
-          if (g >= 50) { tutte.push(`Albume, ${g} g: circa ${Math.round(g * 0.45)} kcal e ${Math.round(g * 0.107)} g di proteine`); ridotte.push(`albume ${g} g`); }
+          if (g >= 50) { const ab = albumeAbbinatoRighe(tutte, g); if (ab) tutte.push(...ab); else tutte.push(`Albume, ${g} g: circa ${Math.round(g * 0.45)} kcal e ${Math.round(g * 0.107)} g di proteine`); ridotte.push(`albume ${g} g`); }
         }
       }
       S.autoAll = S.autoAll.filter((l) => tutte.includes(l)); S.autoLines = S.autoAll;
