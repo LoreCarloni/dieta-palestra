@@ -1721,8 +1721,14 @@ function closeDialogAnimata() {
   setTimeout(dopo, 280);
 }
 // la finestra Modifica previsione: preferiti, poi le righe della giornata modificabili
+// messaggio dentro la finestra dei preferiti (la notifica in basso puo restare nascosta dalla finestra)
+function favMsg(t) {
+  view.favMsg = t;
+  if (view.dialogPlan && dlg().open) { $("#dlg-body").innerHTML = planDialogHtml(); return; }
+  toast(t);
+}
 function planDialogHtml() {
-  return `${favCardHtml(false)}<button class="btn wide" data-act="plan-done">${T("Chiudi","Close")}</button>`;
+  return `${view.favMsg ? `<p class="small" style="font-weight:600;margin:4px 0 10px">${esc(view.favMsg)}</p>` : ""}${favCardHtml(false)}<button class="btn wide" data-act="plan-done">${T("Chiudi","Close")}</button>`;
 }
 function closeDialog() { view.dialogPlan = false; if (dlg().open) dlg().close(); document.documentElement.style.overflow = ""; document.body.style.overflow = ""; }
 document.addEventListener("close", (e) => { if (e.target.id === "dlg") stopScan(); }, true);
@@ -2938,10 +2944,10 @@ function act(a, el) {
         const nomeBase = norm(pezzi[0]).split("(")[0].trim();
         const righeOggi = (S.plannedDinner || "").split("\n");
         const j = righeOggi.findIndex((l) => norm(l).includes(nomeBase) && !/bloccat/i.test(l));
-        if (j < 0) return toast("Questo cibo non e nella previsione di oggi");
+        if (j < 0) return favMsg("Questo cibo non e nella previsione di oggi.");
         righeOggi[j] = righeOggi[j].replace(/\s*$/, "") + ", bloccato";
         S.plannedDinner = righeOggi.join("\n"); save(); render();
-        return toast("Bloccato per oggi");
+        return favMsg("Bloccato per oggi.");
       }
       const pasto = pastoDiPreferito(norm(pezzi[0]));
       const righe = trovati.map((x) => {
@@ -2963,7 +2969,7 @@ function act(a, el) {
       save(); render();
       // la finestra dei preferiti si aggiorna subito: il tasto diventa Bloccato oggi
       if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
-      toast(`${trovati[0].hit.name} bloccato per oggi (${pasto})`);
+      favMsg(`${trovati[0].hit.name} bloccato per oggi (${pasto}).`);
       break;
     }
     case "pl-pick": {
