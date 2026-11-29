@@ -1273,7 +1273,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v429", "App version: v429")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v430", "App version: v430")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1557,7 +1557,7 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
   // gusti personali: yogurt, albume e cotoletta di default, solo sul dispositivo dell'autore
   if (S.gustiPersonali) { // con una lista di preferiti, la previsione usa solo quelli
   if (needP > 5 && !gia("Yogurt")) { add("Yogurt greco 0%", 150, yog && yog.p > 0 ? [yog.kcal, yog.p, yog.c, yog.f] : [51, 9, 4, 0]); }
-  if (needP > 5) { const kmax = Math.floor(Math.max(0, needK) / 0.45 / 10) * 10; const ag = Math.min(270, kmax, Math.max(100, Math.ceil(needP / 0.107 / 10) * 10)); if (ag >= 100) add("Albume", ag, ALB); }
+  if (needP > 5) { const kmax = Math.floor(Math.max(0, needK) / 0.45 / 10) * 10; const ag = Math.min(270, kmax, Math.max(100, Math.ceil(needP / 0.107 / 10) * 10)); if (ag >= 100) { const ab = albumeAbbinatoRighe(out, ag); if (ab) { ab.forEach((riga) => { out.push(riga); needK -= 135 * ALB[0] / 100 + 15 * 3.8; needP -= 135 * ALB[1] / 100 + 15 * 0.78; }); } else add("Albume", ag, ALB); } }
   const momCut = allFoods().find((f) => /come la fa mamma/i.test(f.name));
   if (needP > 5 && momCut && momCut.p > 0 && !/cotoletta/i.test(planText)) { const kg = Math.floor(Math.max(0, needK) / (momCut.kcal / 100) / 10) * 10; const g = Math.min(60, kg, Math.round(needP / (momCut.p / 100) / 10) * 10); if (g >= 50) add(momCut.name, g, [momCut.kcal, momCut.p, momCut.c, momCut.f]); }
   }
