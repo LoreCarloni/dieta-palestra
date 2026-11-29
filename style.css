@@ -426,3 +426,8 @@ dialog { overscroll-behavior: contain; touch-action: pan-y; }
 .fav-section .fav-row .pa { font-size: 0.9rem; padding: 6px 12px; min-height: 36px; opacity: 1; border-radius: 10px; }
 /* Barra in basso: testo piu grande e tasti piu facili da toccare */
 .nav button { font-size: 0.7rem; padding: 10px 1px; line-height: 1.2; min-height: 0; }
+/* Preferiti: i tasti vanno a capo dentro la riga e non escono dallo schermo */
+.fav-section .fav-row { display: block; overflow-wrap: anywhere; max-width: 100%; box-sizing: border-box; }
+.fav-section .fav-row .pa { display: inline-block; margin: 4px 6px 4px 0; }
+.fav-section .fav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+.fav-section { max-width: 100%; overflow-x: hidden; }
