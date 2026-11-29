@@ -1253,7 +1253,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v423", "App version: v423")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v424", "App version: v424")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3307,10 +3307,7 @@ function act(a, el) {
         tutte.forEach((l, k) => { if (!/bloccato/i.test(l) && !preferito(l) && carbRiga(l) > 0 && punteggio(l) > bc) { bc = punteggio(l); best = k; } });
         tutte.splice(best, 1); tolteC++;
       }
-      if (carbTot() > cLim) {
-        const ecc = carbTot() - cLim; const bloccatiC = tutte.filter((l) => /bloccato/i.test(l)).reduce((a, l) => a + carbRiga(l), 0);
-        if (bloccatiC > 0) { const fattore = Math.max(0, (bloccatiC - ecc) / bloccatiC); tutte = tutte.map((l) => (/bloccato/i.test(l) && carbRiga(l) > 0 ? l.replace(/(\d+)\s*g\b/, (m, g) => `${Math.floor(Number(g) * fattore / 10) * 10} g`) : l)); }
-      }
+      // le righe bloccate non vengono mai ridotte per i carboidrati: restano con i grammi che hai scritto
       const carbExcess = Math.max(0, carbTot() - targets(view.date).carbs);
       S.carbDebt = S.carbDebt || {}; S.carbDebt[view.date] = Math.round(carbExcess);
       let tolte = 0;
