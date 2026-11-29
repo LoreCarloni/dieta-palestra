@@ -1277,7 +1277,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v431", "App version: v431")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v432", "App version: v432")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2440,6 +2440,7 @@ function diaryDialog(prefill = "") {
   openDialog(`
     <h3>Incolla un riepilogo dei pasti</h3>
     <p class="muted small">Una riga per alimento, con le calorie e, se vuoi, proteine, carboidrati e grassi, per esempio: Caffè con zucchero: circa 10 kcal, 2,5 g di carboidrati. Le righe di totale vengono ignorate.</p>
+    <p class="muted" style="font-size:0.72rem">Consiglio: usa un'intelligenza artificiale per stimare i valori, un alimento per riga. Sono solo stime.</p>
     <div class="field"><textarea id="di-text" rows="9" placeholder="Incolla qui il riepilogo"></textarea></div>
     <button class="btn primary wide" data-act="diary-parse">Analizza</button>`);
   if (prefill) $("#di-text").value = prefill;
