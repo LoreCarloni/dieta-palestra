@@ -1722,10 +1722,9 @@ function closeDialogAnimata() {
 }
 // la finestra Modifica previsione: preferiti, poi le righe della giornata modificabili
 // messaggio dentro la finestra dei preferiti (la notifica in basso puo restare nascosta dalla finestra)
-function favMsg(t) {
-  view.favMsg = t;
-  if (view.dialogPlan && dlg().open) { $("#dlg-body").innerHTML = planDialogHtml(); return; }
-  toast(t);
+function favMsg() {
+  // nessun messaggio: la finestra si aggiorna e il tasto mostra lo stato
+  if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
 }
 function planDialogHtml() {
   return `${view.favMsg ? `<p class="small" style="font-weight:600;margin:4px 0 10px">${esc(view.favMsg)}</p>` : ""}${favCardHtml(false)}<button class="btn wide" data-act="plan-done">${T("Chiudi","Close")}</button>`;
