@@ -2923,6 +2923,7 @@ function act(a, el) {
       // la casella torna vuota, cosi si vede che il cibo e stato inserito
       const campoPl = document.getElementById("pl-q"); if (campoPl) campoPl.value = "";
       S.lastAdded = nuovaRiga;
+      view.planOpen = true; // la lista si apre, cosi il cibo aggiunto si vede
       save(); toast(`Aggiunto a ${pasto}: ${righe.map((r) => r.split(",")[0]).join(" con ")}`);
       // ricalcolo automatico del resto, senza conferme
       act("plan-regen", { dataset: {} });
