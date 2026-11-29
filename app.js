@@ -2833,7 +2833,7 @@ function act(a, el) {
       dlg().dataset.src = el.dataset.v; break;
     }
     case "save-custom": {
-      const f = { name: val("#c-name").trim(), fav: val("#c-fav") === "1", kcal: num("#c-kcal"), p: num("#c-p") || 0, c: num("#c-c") || 0, f: num("#c-f") || 0, portion: num("#c-portion") || 100, src: dlg().dataset.src || "" };
+      const f = { name: val("#c-name").trim(), fav: val("#c-fav") === "1", kcal: num("#c-kcal"), p: num("#c-p") || 0, c: num("#c-c") || 0, f: num("#c-f") || 0, portion: num("#c-portion") || 100, src: dlg().dataset.src || "Stima inserita dall'utente" };
       if (!f.name || !(f.kcal >= 0)) return toast("Nome e kcal sono obbligatori");
       if (!f.src) return toast("Scegli da dove vengono i valori");
       const oldV = S.customFoods.find((x) => norm(x.name).trim() === norm(f.name).trim());
