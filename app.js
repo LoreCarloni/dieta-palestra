@@ -395,6 +395,10 @@ function vistaPrevisione() {
 }
 // proteine che mancano: albume (poche calorie, quasi zero carboidrati) e poi fesa di tacchino cruda, nei limiti di calorie rimaste
 // se tra i preferiti c'e un abbinamento con l'albume (per esempio Albume + JUST WHEY), l'albume proposto in piu va sempre abbinato
+// un albume da solo e una proposta vecchia se nei preferiti l'albume e sempre abbinato: va tolto, non tenuto come preferito
+function albumeSoloVecchio(l) {
+  return !!partnerAlbume() && /^albume\s*,/i.test(String(l).trim()) && !/\bcon\b/i.test(l) && !/bicchiere/i.test(l) && !/bloccat/i.test(l);
+}
 function partnerAlbume() {
   const r = (S.favFoods || []).find((x) => /albume/i.test(x) && x.includes("+"));
   if (!r) return "";
@@ -491,7 +495,7 @@ function refreshForecast() {
     const righeAttuali = (S.plannedDinner || "").split("\n").filter((l) => l.trim());
     // con righe bloccate la previsione si ricalcola come Rigenera: le bloccate e i preferiti restano, il resto si completa fino ai target
     const bloccate = righeAttuali.filter((l) => /bloccat/i.test(l));
-    const base = righeAttuali.filter((l) => /bloccat/i.test(l) || rigaPreferita(l));
+    const base = righeAttuali.filter((l) => (/bloccat/i.test(l) || rigaPreferita(l)) && !albumeSoloVecchio(l));
     // i preferiti (yogurt, JUST WHEY e simili) restano sempre: il resto si ricalcola
     const nuova = [...base, ...autoPlan(bloccate.join("\n"), base.join("\n"), k).split("\n").filter((l) => l.trim() && !base.includes(l))];
     if (nuova.join("\n") !== righeAttuali.join("\n") && nuova.length) { S.plannedDinner = nuova.join("\n"); S.autoLines = nuova; S.autoAll = nuova; save(); }
@@ -1273,7 +1277,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v430", "App version: v430")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v431", "App version: v431")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3292,7 +3296,7 @@ function act(a, el) {
       const known = new Set(S.autoAll || []);
       // Rigenera ricalcola tutto: resta solo cio che hai bloccato, le altre righe (anche quelle non proposte dall'app) vengono rifatte
       // oggi: si tengono le righe gia previste che entrano nei limiti (e le bloccate), cosi Rigenera non cambia idea senza un motivo; aggiunge solo cio che manca
-      const kept = (view.date === todayKey() ? vistaPrevisione().split("\n") : sortPlanLines(S.plannedDinner)).filter((l) => l.trim() && (/bloccato/i.test(l) || rigaPreferita(l) || view.date === todayKey()));
+      const kept = (view.date === todayKey() ? vistaPrevisione().split("\n") : sortPlanLines(S.plannedDinner)).filter((l) => l.trim() && !albumeSoloVecchio(l) && (/bloccato/i.test(l) || rigaPreferita(l) || view.date === todayKey()));
       S.autoLines = []; S.autoAll = [];
       S.plannedDinner = kept.join("\n");
       S.forecastSnap = null; S.autoForecast = true;
