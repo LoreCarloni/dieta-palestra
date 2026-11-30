@@ -3428,7 +3428,7 @@ function act(a, el) {
     }
     case "adesso-tutto": view.adessoTutto = !view.adessoTutto; break;
     case "adesso-compact": view.adessoCompatta = view.adessoCompatta === false; break;
-    case "plan-toggle": view.planOpen = view.planOpen === false; break;
+    case "plan-toggle": view.planOpen = view.planOpen === false; if (view.planOpen) view.listaAperta = true; break;
     case "med-kcal": {
       // target calorie confermato dal medico: lo scrive l'utente, il codice non lo decide
       const v = prompt("Target calorie confermato dal medico (kcal):", String(medicalKcal() || ""));
