@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v451", "App version: v451")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v452", "App version: v452")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2253,7 +2253,7 @@ function commentHtml(k) {
   const j = c.journey;
   const head = j && j.over ? `<p class="headline">Dall'inizio: ${j.over} giorni con sgarri su ${j.days} tracciati (${j.pct}%).</p>` : "";
   const fresh = c.newFood ? `<p class="action">${T(`Ti mancano ${c.newFood.gap} g di proteine. ${esc(c.newFood.name)}: ${c.newFood.n} ${c.newFood.n > 1 ? "bicchieri" : "bicchiere"} da ${c.newFood.porzione} g, cioè ${c.newFood.covered} g. ${c.newFood.rest > 0 ? `Il resto, circa ${c.newFood.rest} g, da carne o pesce.` : ""}`, `You are ${c.newFood.gap} g short of protein. ${esc(c.newFood.name)}: ${c.newFood.n} ${c.newFood.n > 1 ? "glasses" : "glass"} of ${c.newFood.porzione} g, that is ${c.newFood.covered} g. ${c.newFood.rest > 0 ? `The rest, about ${c.newFood.rest} g, from meat or fish.` : ""}`)}</p>` : "";
-  return `<section class="card plan-card"><h2>Adesso<span class="pill ${c.verdict.lvl === "good" ? "ok" : ""}">${esc(c.verdict.text)}</span><button class="btn ghost" data-act="adesso-compact">${view.adessoCompatta !== false ? "Espandi" : "Compatta"}</button></h2>${view.adessoCompatta !== false ? "" : `${causa.map(advice).join("")}${head}${c.lines.filter((l) => l.text.startsWith("Previsto")).map(advice).join("")}${fresh}${dinner.map(advice).join("")}${rest.length ? `<details class="more"><summary>Dettagli (${rest.length})</summary>${rest.map(advice).join("")}</details>` : ""}`}</section>`;
+  return `<section class="card plan-card"><h2>Adesso<span class="pill ${c.verdict.lvl === "good" ? "ok" : ""}">${esc(c.verdict.text)}</span><button class="btn ghost" data-act="adesso-compact">${view.adessoCompatta !== false ? "Espandi" : "Compatta"}</button></h2>${view.adessoCompatta !== false ? "" : `<div class="lista-box${view.adessoTutto ? " aperta" : ""}">${causa.map(advice).join("")}${head}${c.lines.filter((l) => l.text.startsWith("Previsto")).map(advice).join("")}${fresh}${dinner.map(advice).join("")}${rest.length ? `<details class="more"><summary>Dettagli (${rest.length})</summary>${rest.map(advice).join("")}</details>` : ""}</div>${view.adessoTutto ? "" : ""}<button class="btn ghost wide" style="margin-top:6px" data-act="adesso-tutto">${view.adessoTutto ? T("Riduci", "Collapse") : T("Mostra tutto", "Show all")}</button>`}}</section>`;
 }
 
 // ---------- Dettaglio di un nutriente: da dove arriva ----------
@@ -3425,6 +3425,7 @@ function act(a, el) {
       if (S.autoLines) { const q = S.autoLines.indexOf(target); if (q >= 0) S.autoLines.splice(q, 1); }
       break;
     }
+    case "adesso-tutto": view.adessoTutto = !view.adessoTutto; break;
     case "adesso-compact": view.adessoCompatta = view.adessoCompatta === false; break;
     case "plan-toggle": view.planOpen = view.planOpen === false; break;
     case "med-kcal": {
