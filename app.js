@@ -1278,7 +1278,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v437", "App version: v437")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v438", "App version: v438")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3297,7 +3297,9 @@ function act(a, el) {
       const known = new Set(S.autoAll || []);
       // Rigenera ricalcola tutto: resta solo cio che hai bloccato, le altre righe (anche quelle non proposte dall'app) vengono rifatte
       // oggi: si tengono le righe gia previste che entrano nei limiti (e le bloccate), cosi Rigenera non cambia idea senza un motivo; aggiunge solo cio che manca
-      const kept = (view.date === todayKey() ? vistaPrevisione().split("\n") : sortPlanLines(S.plannedDinner)).filter((l) => l.trim() && !albumeSoloVecchio(l) && (/bloccato/i.test(l) || rigaPreferita(l) || view.date === todayKey()));
+      let kept = (view.date === todayKey() ? vistaPrevisione().split("\n") : sortPlanLines(S.plannedDinner)).filter((l) => l.trim() && !albumeSoloVecchio(l) && (/bloccato/i.test(l) || rigaPreferita(l) || view.date === todayKey()));
+      // al massimo 2 bicchieri di albume non bloccati: i bicchieri in piu delle versioni vecchie si tolgono
+      { let bic = 0; kept = kept.filter((l) => { if (/^albume, bicchiere/i.test(l) && !/bloccat/i.test(l)) { bic++; return bic <= 2; } return true; }); }
       S.autoLines = []; S.autoAll = [];
       S.plannedDinner = kept.join("\n");
       S.forecastSnap = null; S.autoForecast = true;
