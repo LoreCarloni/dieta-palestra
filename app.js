@@ -372,6 +372,9 @@ function vistaPrevisione() {
   // pollo e tacchino non nello stesso pasto: se c'e gia un pollame bloccato o preferito, tolgo quelli proposti in automatico
   const isPollame = (l) => /pollo|tacchino|cotolett|fesa|petto/i.test(l);
   if (righe.some((l) => isPollame(l) && (/bloccat/i.test(l) || rigaPreferita(l)))) righe = righe.filter((l) => !(isPollame(l) && !/bloccat/i.test(l) && !rigaPreferita(l)));
+  // un cibo gia mangiato oggi con lo stesso nome non resta nella previsione (anche se bloccato): evita il doppione
+  { const mangiatiNomi = new Set(((day(todayKey()).meals) || []).map((m) => norm(String(m.name || "").replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "")).trim()));
+    righe = righe.filter((l) => !mangiatiNomi.has(norm(l.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "")).trim())); }
   // una sola verdura o insalata al giorno: se ce n'e gia una bloccata o preferita, tolgo le altre; altrimenti ne tengo una
   const isVerdura = (l) => /verdura|insalata/i.test(l);
   const tenuta = (l) => /bloccat/i.test(l) || rigaPreferita(l);
@@ -1278,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v438", "App version: v438")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v439", "App version: v439")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
