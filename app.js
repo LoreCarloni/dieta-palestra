@@ -577,10 +577,10 @@ function render() {
   const keepY = window.scrollY;
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === view.tab));
   const main = $("#main");
-  if (!S.profile && view.tab !== "fumo" && view.tab !== "giornata") { view.tab = "profilo"; main.innerHTML = renderProfile(true); return; }
+  if (!S.profile && view.tab !== "fumo") { view.tab = "profilo"; main.innerHTML = renderProfile(true); return; }
   // se una schermata non si disegna, mostro l'errore invece di una pagina vuota
   try {
-    main.innerHTML = { fumo: () => renderFumo(), giornata: () => renderGiornata(), oggi: renderToday, misure: renderMeasures, report: renderReport, coach: renderCoach, profilo: () => renderProfile(false) }[view.tab]();
+    main.innerHTML = { fumo: () => renderFumo(), oggi: renderToday, misure: renderMeasures, report: renderReport, coach: renderCoach, profilo: () => renderProfile(false) }[view.tab]();
     if (erroriApp.length) main.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}<p class="muted small">Copia questo testo e mandalo: serve per correggere l'app. Il resto dell'app funziona.</p></section>` + main.innerHTML;
   } catch (err) {
     main.innerHTML = `<section class="card"><h2>Errore nella schermata</h2><p class="small">${esc(String(err && err.message || err))}</p><p class="muted small">Scrivi a chi ti ha dato l'app questo messaggio, e intanto apri il Profilo o un'altra scheda.</p></section>`;
@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v457", "App version: v457")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v458", "App version: v458")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
