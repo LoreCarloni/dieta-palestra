@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v444", "App version: v444")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v445", "App version: v445")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3317,6 +3317,8 @@ function act(a, el) {
       // Rigenera compatta la lista: un cibo compare una volta sola, anche se e stato proposto piu volte
       let tutte = tieniUnPreferito([...kept, ...gen]);
       tutte = [...bloccatePrima, ...tutte.filter((l) => !/bloccat/i.test(l) && !bloccatePrima.some((b) => foodGroup(foodKey(b)) === foodGroup(foodKey(l))))];
+      // un solo olio: se ce ne sono due con nomi diversi, tengo il primo
+      { let visto = false; tutte = tutte.filter((l) => { if (!/^olio/i.test(l.trim())) return true; if (visto) return false; visto = true; return true; }); }
       // se le voci bloccate superano le calorie rimaste, tolgo le voci non bloccate (dalla fine) finche entra
       const sopra = () => parseDiary(tutte.join("\n")).reduce((a, x) => a + x.kcal, 0) > leftK;
       // priorita ai carboidrati: entro il 20% in piu del target, il resto va tolto (non bloccato) o ridotto
