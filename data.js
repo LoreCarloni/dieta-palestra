@@ -171,6 +171,7 @@ const DRINKS = [
   ["Cocktail (gin tonic e simili)", 90, 7, 200, false, true],
   ["Superalcolico", 230, 0, 40, false, true],
   ["Baileys",325,11,40,false,true],
+  ["Baileys, bicchiere (10 cl)",325,11,100,false,true],
   ["Latte di soia (non zuccherato)",33,0.6,250,true,false],
 ].map(([name, kcal, c, portion, hydr, alc]) => ({ name, kcal, c, portion, hydr, alc }));
 
