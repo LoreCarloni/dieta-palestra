@@ -163,6 +163,7 @@ const DRINKS = [
   ["Spremuta d'arancia", 45, 10, 200, true, false],
   ["Bevanda energetica", 45, 11, 250, true, false],
   ["Birra", 43, 3.5, 330, false, true],
+  ["Birra bionda media (0,4 l)", 43, 3.5, 400, false, true],
   ["Birra analcolica", 25, 5, 330, true, false],
   ["Vino rosso", 85, 2.6, 150, false, true],
   ["Vino bianco", 80, 2.6, 150, false, true],
