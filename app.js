@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v442", "App version: v442")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v443", "App version: v443")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1633,6 +1633,8 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
     let tot = out.reduce((x, l) => x + kRiga(l), 0);
     for (let i = out.length - 1; i >= 0 && tot > kRim; i--) { if (isPref(out[i])) continue; tot -= kRiga(out[i]); out.splice(i, 1); }
   }
+  // un solo olio nella previsione: se c'e gia un olio (anche con un altro nome) non ne aggiungo un secondo
+  { let visto = false; for (let i = out.length - 1; i >= 0; i--) { if (/^olio/i.test(out[i].trim())) { if (visto) out.splice(i, 1); else visto = true; } } }
   return out.join("\n");
 }
 // Ricerca nel database per la previsione: scegli un alimento e scrivi i grammi
