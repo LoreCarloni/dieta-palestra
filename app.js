@@ -1277,7 +1277,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v435", "App version: v435")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v436", "App version: v436")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1488,7 +1488,9 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
       const cCombo = combo.reduce((a, x) => a + x.per[2] * x.g / 100, 0);
       // se l'albume del preferito e indicato per bicchiere, ogni bicchiere e una riga con i suoi grammi
       const albPz = trovati.find((x) => /albume/i.test(x.pz));
-      const nBicchieri = Math.max(0, ...pezzi.map((pz) => (S.favGlasses || {})[pz] || 0)) || (albPz ? bicchieriSugg(albPz.hit) : 0);
+      const nBicchieri0 = Math.max(0, ...pezzi.map((pz) => (S.favGlasses || {})[pz] || 0)) || (albPz ? bicchieriSugg(albPz.hit) : 0);
+      // i bicchieri sono quelli che servono per le proteine che mancano (circa 26 g l'uno con il Just Whey), al massimo 3
+      const nBicchieri = needP <= 5 ? 0 : Math.min(nBicchieri0, 3, Math.max(1, Math.ceil(needP / 26)));
       if (nBicchieri > 0) {
         // ogni bicchiere e una riga sola: "Albume, bicchiere 1, 135 g con JUST WHEY, 15 g"
         const alb = trovati.find((x) => /albume/i.test(x.pz));
