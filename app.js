@@ -834,7 +834,7 @@ function renderToday() {
     </div>` : ""}
     ${recalcChanges(k).length ? `<button class="btn wide" data-act="recalc">Ricalcola ${recalcChanges(k).length} ${recalcChanges(k).length === 1 ? "alimento" : "alimenti"} con i valori aggiornati</button>` : ""}
     ${mealsHtml}
-    ${d.meals.length > 0 ? `<button class="btn ghost wide" data-act="toggle-foods">${view.foodsOpen ? "Chiudi" : `<span class="big-count">${d.meals.length}</span>`}</button>` : ""}
+
   </section>
 
   ${myPlanCard()}
