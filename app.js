@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v441", "App version: v441")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v442", "App version: v442")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3331,11 +3331,12 @@ function act(a, el) {
       const carbRiga = (l) => parseDiary(l).reduce((a, x) => a + (x.c || 0), 0);
       let carbTot = () => tutte.reduce((a, l) => a + carbRiga(l), 0);
       let tolteC = 0;
-      while (carbTot() > cLim && tutte.some((l) => !/bloccato/i.test(l) && !preferito(l) && carbRiga(l) > 0)) {
+      // il taglio dei carboidrati riguarda solo i cibi che ne portano davvero (almeno 3 g): albume e proteine restano
+      while (carbTot() > cLim && tutte.some((l) => !/bloccato/i.test(l) && !preferito(l) && carbRiga(l) >= 3)) {
         // tolgo prima la voce con piu carboidrati e meno proteine
         let best = -1, bc = -Infinity;
         const punteggio = (l) => { const x = parseDiary(l).reduce((a, y) => ({ c: a.c + (y.c || 0), p: a.p + (y.p || 0) }), { c: 0, p: 0 }); return x.c - 2 * x.p; };
-        tutte.forEach((l, k) => { if (!/bloccato/i.test(l) && !preferito(l) && carbRiga(l) > 0 && punteggio(l) > bc) { bc = punteggio(l); best = k; } });
+        tutte.forEach((l, k) => { if (!/bloccato/i.test(l) && !preferito(l) && carbRiga(l) >= 3 && punteggio(l) > bc) { bc = punteggio(l); best = k; } });
         tutte.splice(best, 1); tolteC++;
       }
       // le righe bloccate non vengono mai ridotte per i carboidrati: restano con i grammi che hai scritto
