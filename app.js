@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v453", "App version: v453")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v454", "App version: v454")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2144,7 +2144,8 @@ function dayComment(k) {
   // cibi molto grassi: un avviso neutro, con la quantita, senza giudizi
   const grassi = d.meals.filter((m) => m.g > 0 && m.f / m.g * 100 >= 20 && !/olio|burro|strutto/i.test(m.name)).map((m) => m.name);
   grassi.slice(0, 2).forEach((nome) => lines.push({ lvl: "bad", text: `Oggi ${nome} è troppo grasso: più di 20 g di grassi ogni 100 g. Una porzione piccola pesa molto sulle calorie.` }));
-  d.meals.filter((m) => m.g > 0 && m.c / m.g * 100 >= 30).slice(0, 2).forEach((m) => lines.push({ lvl: "bad", text: T(`${m.name} è troppo ricco di zuccheri e carboidrati: più di 30 g ogni 100 g.`, `${m.name} is too rich in sugars and carbs: more than 30 g per 100 g.`) }));
+  // il messaggio riguarda solo i cibi con una quota di carboidrati davvero alta e in eccesso oggi, non i cibi di base come cereali e pasta
+  d.meals.filter((m) => m.g > 0 && m.c / m.g * 100 >= 60 && m.c > 40).slice(0, 2).forEach((m) => lines.push({ lvl: "bad", text: T(`${m.name} è molto ricco di carboidrati per la quantità mangiata.`, `${m.name} is too rich in sugars and carbs: more than 30 g per 100 g.`) }));
   if (!d.closed && k === todayKey() && !overPlanned && !d.meals.some((m) => m.slot === "cena" && m.kcal >= 300)) {
     const rem = tg.kcal - t.kcal, remP = tg.protein - t.p, remF = tg.fat - t.f, remC = tg.carbs - t.c;
     const salumi = items.filter((x) => /prosciutt|salame|pancetta|bresaola|mortadella|speck|wurstel|salsicc|bacon/i.test(x.name));
