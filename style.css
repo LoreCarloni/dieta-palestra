@@ -431,3 +431,7 @@ dialog { overscroll-behavior: contain; touch-action: pan-y; }
 .fav-section .fav-row .pa { display: inline-block; margin: 4px 6px 4px 0; }
 .fav-section .fav-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
 .fav-section { max-width: 100%; overflow-x: hidden; }
+/* Lista della previsione: si vedono le prime righe, poi dissolvenza, con Mostra tutto */
+.lista-box { max-height: 9.5em; overflow: hidden; position: relative; }
+.lista-box:not(.aperta)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5em; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--bg, #fff)); pointer-events: none; }
+.lista-box.aperta { max-height: none; }
