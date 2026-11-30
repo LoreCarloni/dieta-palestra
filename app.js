@@ -3656,6 +3656,8 @@ function act(a, el) {
     }
     case "toggle-foods":
       view.foodsOpen = !view.foodsOpen;
+      // aprendo dal titolo, la lista si apre per intero
+      if (view.foodsOpen) view.mangiatiAperta = true;
       // quando la lista si chiude la pagina non scende fino ad Adesso: resta sul titolo Cosa hai mangiato
       setTimeout(() => { const b = document.querySelector("[data-act=\"toggle-foods\"]"); if (b) b.scrollIntoView({ block: "start" }); }, 120);
       break;
