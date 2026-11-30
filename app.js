@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v450", "App version: v450")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v451", "App version: v451")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3652,7 +3652,11 @@ function act(a, el) {
       toast(`Spostato al ${fmtDate(to, { day: "numeric", month: "long" })}: ${r0(totals(to).kcal)} kcal in quel giorno, ${r0(totals(from).kcal)} kcal nel giorno di partenza`);
       break;
     }
-    case "toggle-foods": view.foodsOpen = !view.foodsOpen; break;
+    case "toggle-foods":
+      view.foodsOpen = !view.foodsOpen;
+      // quando la lista si chiude la pagina non scende fino ad Adesso: resta sul titolo Cosa hai mangiato
+      setTimeout(() => { const b = document.querySelector("[data-act=\"toggle-foods\"]"); if (b) b.scrollIntoView({ block: "start" }); }, 120);
+      break;
     case "hist-check": return historyDialog();
     case "hist-apply-verified": {
       const ch = historyChanges();
