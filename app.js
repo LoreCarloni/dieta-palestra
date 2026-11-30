@@ -1281,7 +1281,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v439", "App version: v439")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v440", "App version: v440")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2659,7 +2659,7 @@ function customFoodDialog(prefill = "") {
     <div class="field"><label>Nome</label><input id="c-name" type="text" value="${esc(prefill)}"></div>
     <div class="grid2">
       <div class="field"><label>kcal per 100 g</label><input id="c-kcal" type="number" inputmode="decimal" min="0"></div>
-      <div class="field"><label>Porzione tipica (g)</label><input id="c-portion" type="number" inputmode="decimal" min="1" value="100"></div>
+      <div class="field"><label>Grammi di partenza</label><input id="c-portion" type="number" inputmode="decimal" min="1" value="100"></div>
       <div class="field"><label>Proteine</label><input id="c-p" type="number" inputmode="decimal" min="0" step="0.1" value="0"></div>
       <div class="field"><label>Carboidrati</label><input id="c-c" type="number" inputmode="decimal" min="0" step="0.1" value="0"></div>
       <div class="field"><label>Grassi</label><input id="c-f" type="number" inputmode="decimal" min="0" step="0.1" value="0"></div>
