@@ -425,8 +425,8 @@ function renderGiornata() {
   const startCard = `
     <section class="card">
       <h2>${T("Cosa stai facendo adesso?", "What are you doing now?")}</h2>
-      <input id="giornata-start-text" list="giornata-suggest" maxlength="80" placeholder=T("Per esempio lavoro all'app", "For example working on the app")>
-      <input id="giornata-start-time" maxlength="5" placeholder=T("Dalle, es. 6.50 (facoltativo, altrimenti adesso)", "From, e.g. 6.50 (optional, otherwise now)") style="margin-top:8px">
+      <input id="giornata-start-text" list="giornata-suggest" maxlength="80" placeholder="${T("Per esempio lavoro all'app", "For example working on the app")}">
+      <input id="giornata-start-time" maxlength="5" placeholder="${T("Dalle, es. 6.50 (facoltativo, altrimenti adesso)", "From, e.g. 6.50 (optional, otherwise now)")}" style="margin-top:8px">
       <button class="btn primary wide" data-act="giornata-start" style="margin-top:8px">${T("Inizia", "Start")}</button>
     </section>`;
   const runningHtml = (running.length ? running.map((r, i) => `
