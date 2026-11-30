@@ -1277,7 +1277,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v433", "App version: v433")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v434", "App version: v434")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3286,10 +3286,7 @@ function act(a, el) {
       return customFoodDialog(nm);
     }
     case "plan-regen": {
-      // dopo Rigenera la previsione si chiude: si riapre col pulsante, senza scorrere
-      view.planOpen = false;
-      // dopo Rigenera la vista resta sul pulsante della previsione, senza saltare piu in basso
-      setTimeout(() => { const b = document.querySelector("[data-act=\"plan-toggle\"]"); if (b) b.scrollIntoView({ block: "start" }); }, 200);
+      // dopo Rigenera la previsione resta com'e: non si chiude da sola
       // le righe bloccate restano come le hai scritte (stessi grammi), anche dopo Rigenera
       const bloccatePrima = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && /bloccat/i.test(l));
       // toglie solo le proposte automatiche (albume, yogurt, tacchino, pane, verdura e quelle gia generate), tiene le righe scritte a mano
