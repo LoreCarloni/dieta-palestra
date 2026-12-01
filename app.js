@@ -4213,6 +4213,12 @@ if (S.autore === true && S.fumo && S.fumo.ripartenzaKey !== "2026-11-28") {
   S.fumo.ripartenzaKey = "2026-11-28";
   save();
 }
+// conto del fumo normale da oggi: il tetto non porta piu l'eccesso dei giorni passati (una sola volta, sul dispositivo dell'autore)
+if (S.autore === true && S.fumo && S.fumo.senzaSforoKey !== "2026-12-01") {
+  S.fumo.senzaSforoDa = "2026-12-01";
+  S.fumo.senzaSforoKey = "2026-12-01";
+  save();
+}
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }

@@ -693,7 +693,9 @@ function fumoPermesse(k, obiettivoSano) {
   const giorniDa = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 86400000);
   const base = (j) => Math.max(obiettivoSano, partenza - giorniDa(f.scalaStart, j));
   let E = 0;
-  for (let j = f.scalaStart; j < k; j = addDays(j, 1)) {
+  // dal giorno indicato le sigarette in eccesso dei giorni precedenti non si riportano piu
+  const daQui = f.senzaSforoDa && f.senzaSforoDa > f.scalaStart ? f.senzaSforoDa : f.scalaStart;
+  for (let j = daQui; j < k; j = addDays(j, 1)) {
     if (perDay[j] === undefined) continue; // giorni senza registrazione non contano
     const permessaJ = Math.max(1, base(j) - E);
     E = Math.max(0, E + (perDay[j] - permessaJ));
