@@ -825,7 +825,7 @@ function renderToday() {
   </section>
 
   <section class="card">
-    <h2 data-act="toggle-foods" style="cursor:pointer">${T("Cosa hai mangiato","What you ate")} <span class="muted small">${r0(foodKcal)} kcal</span> <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
+    <h2 data-act="toggle-foods" style="cursor:pointer">${T("Cosa hai mangiato","What you ate")} <span class="muted small">${r0(foodKcal)} kcal</span> <span class="pill" style="background:var(--accent-soft);color:var(--accent);padding:4px 10px" aria-hidden="true">${view.foodsOpen ? "▴" : "▾"}</span> <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
     ${view.foodMenu ? `<div class="food-menu">
       <button class="menu-item" data-act="food">Aggiungi alimento</button>
       <button class="menu-item" data-act="diary-dialog">Incolla un riepilogo</button>
