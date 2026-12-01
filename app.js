@@ -2145,6 +2145,9 @@ function dayComment(k) {
   const grassi = d.meals.filter((m) => m.g > 0 && m.f / m.g * 100 >= 20 && !/olio|burro|strutto/i.test(m.name)).map((m) => m.name);
   grassi.slice(0, 2).forEach((nome) => lines.push({ lvl: "bad", text: `Oggi ${nome} è troppo grasso: più di 20 g di grassi ogni 100 g. Una porzione piccola pesa molto sulle calorie.` }));
   // il messaggio riguarda solo i cibi con una quota di carboidrati davvero alta e in eccesso oggi, non i cibi di base come cereali e pasta
+  // cibi molto zuccherini: non vietati, ma da considerare un dessert da concedere ogni tanto
+  { const dolci = d.meals.filter((m) => /caco|kaki|cachi|banana|uva|miele|marmellata|dolce|cioccolat|nutella|gelato|biscott|torta|crostata|dessert/i.test(m.name) || (m.g > 0 && m.c / m.g * 100 >= 20 && /frutta|dolc|bevand|snack/i.test(m.cat || ""))).slice(0, 2);
+    if (dolci.length) lines.push({ lvl: "tip", text: T(`${dolci.map((m) => m.name).join(", ")}: molto zuccherini, consideralo un dessert da concedere ogni tanto.`, `${dolci.map((m) => m.name).join(", ")}: very sugary, treat it as an occasional dessert.`) }); }
   d.meals.filter((m) => m.g > 0 && m.c / m.g * 100 >= 60 && m.c > 40).slice(0, 2).forEach((m) => lines.push({ lvl: "bad", text: T(`${m.name} è molto ricco di carboidrati per la quantità mangiata.`, `${m.name} is too rich in sugars and carbs: more than 30 g per 100 g.`) }));
   if (!d.closed && k === todayKey() && !overPlanned && !d.meals.some((m) => m.slot === "cena" && m.kcal >= 300)) {
     const rem = tg.kcal - t.kcal, remP = tg.protein - t.p, remF = tg.fat - t.f, remC = tg.carbs - t.c;
