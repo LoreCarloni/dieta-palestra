@@ -4219,6 +4219,13 @@ if (S.autore === true && S.fumo && S.fumo.senzaSforoKey !== "2026-12-01") {
   S.fumo.senzaSforoKey = "2026-12-01";
   save();
 }
+// ripartenza del conto fumo da oggi 2 dicembre, da 11 (una sola volta, sul dispositivo dell'autore)
+if (S.autore === true && S.fumo && S.fumo.ripartenza2Key !== "2026-12-02") {
+  S.fumo.scalaStart = "2026-12-02";
+  S.fumo.scalaPartenza = 11;
+  S.fumo.ripartenza2Key = "2026-12-02";
+  save();
+}
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
