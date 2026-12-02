@@ -1725,11 +1725,12 @@ function attivaSwipeChiusura(d) {
   d._swipe = true;
   let y0 = null, dy = 0, trascino = false;
   const inCima = () => d.scrollTop <= 0 && ((document.getElementById("dlg-body") || d).scrollTop <= 0);
-  d.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; trascino = false; }, { passive: true });
+  let daAlto = false;
+  d.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; trascino = false; const r = d.getBoundingClientRect(); daAlto = (e.touches[0].clientY - r.top) < 120; }, { passive: true });
   d.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
     const delta = e.touches[0].clientY - y0;
-    if (!trascino && delta > 12 && inCima()) trascino = true;
+    if (!trascino && delta > 12 && (inCima() || daAlto)) trascino = true;
     if (!trascino) return;
     dy = Math.max(0, delta);
     d.style.transition = "none";
