@@ -812,7 +812,7 @@ function renderToday() {
       <div><div class="big">${r0(t.exKcal)}</div><div class="muted small">${T("kcal bruciate", "kcal burned")}</div></div>
     </div>
     <div class="goal-line">${T("Obiettivo giornaliero","Daily goal")}: <b>${tg.kcal} kcal</b></div>
-    ${tg.plan ? `<div class="plan-line tiny"><div>Target vero: <b>${tg.kcal + tg.plan.cutKcal}</b> kcal</div><div>Recupero, da seguire adesso: <b>${tg.kcal}</b> kcal, per altri ${tg.plan.daysLeft} giorni</div></div>` : ""}
+    ${tg.plan ? `<div class="plan-line"><div><b>Stai recuperando: sei in deficit.</b></div><div>Per recuperare devi restare a <b>${tg.kcal}</b> kcal al giorno, per altri <b>${tg.plan.daysLeft}</b> giorni.</div><div class="muted small">Target normale senza recupero: ${tg.kcal + tg.plan.cutKcal} kcal.</div></div>` : ""}
     ${kcalBar(t.kcal, tg.kcal)}
     ${tg.kcal < tg.bmr ? `<p class="warn-line tiny">Sotto il metabolismo basale (${r0(tg.bmr)} kcal): da concordare con un medico.</p>` : ""}
     ${bar(t.kcal, tg.kcal)}
