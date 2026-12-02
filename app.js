@@ -894,7 +894,7 @@ function hasYesterday(k) {
 
 
 // ---------- Peso e misure settimanali ----------
-const MEAS_FIELDS = [["weight", T("Peso (kg)", "Weight (kg)")], ["waist", T("Vita ombelico (cm)", "Navel waist (cm)")], ["low", T("Vita bassa (cm)", "Low waist (cm)")], ["thigh", T("Coscia (cm)", "Thigh (cm)")]];
+const MEAS_FIELDS = [["weight", T("Peso (kg)", "Weight (kg)")], ["waist", T("Vita ombelico (cm)", "Navel waist (cm)")], ["low", T("Vita bassa (cm)", "Low waist (cm)")], ["thigh", T("Coscia (cm)", "Thigh (cm)")], ["calf", T("Polpaccio (cm)", "Calf (cm)")]];
 const num1 = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
 const fmtN = (n) => (n === null || n === undefined ? "n.d." : n.toLocaleString("it-IT", { maximumFractionDigits: 1 }));
 const sortedMeasures = () => S.measures.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -950,7 +950,7 @@ function renderMeasures() {
     <h2>${view.mEdit ? T("Modifica misurazione", "Edit measurement") : T("Nuova misurazione", "New measurement")} ${due ? `<span class="pill">${T("Da fare oggi", "To do today")}</span>` : ""}</h2>
     <p class="muted small">${T(`Una volta a settimana, di ${dayName}, al mattino, dopo il bagno e prima di mangiare. Lascia vuoto ciò che non misuri.`, `Once a week, on ${dayName}, in the morning, after the bath and before eating. Leave blank what you do not measure.`)}</p>
     <div class="field"><label for="m-date">${T("Data", "Date")}</label><input id="m-date" type="date" value="${e.date}" max="${todayKey()}"></div>
-    <div class="grid2">${inp("weight", T("Peso (kg)", "Weight (kg)"))}${inp("waist", T("Vita ombelico (cm)", "Navel waist (cm)"))}${inp("low", T("Vita bassa (cm)", "Low waist (cm)"))}${inp("thigh", T("Coscia (cm)", "Thigh (cm)"))}</div>
+    <div class="grid2">${inp("weight", T("Peso (kg)", "Weight (kg)"))}${inp("waist", T("Vita ombelico (cm)", "Navel waist (cm)"))}${inp("low", T("Vita bassa (cm)", "Low waist (cm)"))}${inp("thigh", T("Coscia (cm)", "Thigh (cm)"))}${inp("calf", T("Polpaccio (cm)", "Calf (cm)"))}</div>
     <div class="field"><label for="m-note">Note (come ti svegli, gonfiore, ciclo)</label><input id="m-note" type="text" value="${esc(e.note || "")}"></div>
     <button class="btn primary wide" data-act="save-measure">${view.mEdit ? T("Salva modifiche", "Save changes") : T("Salva misurazione", "Save measurement")}</button>
     ${view.mEdit ? '<button class="btn ghost wide" data-act="cancel-measure">${T("Annulla", "Cancel")}</button><button class="btn danger wide" data-act="del-measure">${T("Elimina", "Delete")}</button>' : ""}
