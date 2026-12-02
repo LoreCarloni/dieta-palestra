@@ -825,7 +825,7 @@ function renderToday() {
   </section>
 
   <section class="card">
-    <h2 data-act="toggle-foods" style="cursor:pointer">${T("Cosa hai mangiato","What you ate")} <span class="muted small">${r0(foodKcal)} kcal</span> <span class="pill" style="background:var(--accent-soft);color:var(--accent);padding:4px 10px" aria-hidden="true">${view.foodsOpen ? "▴" : "▾"}</span> <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
+    <h2 data-act="toggle-foods" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card)">${T("Cosa hai mangiato","What you ate")} <span class="muted small">${r0(foodKcal)} kcal</span> <span class="pill" style="background:var(--accent-soft);color:var(--accent);padding:4px 10px" aria-hidden="true">${view.foodsOpen ? "▴" : "▾"}</span> <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
     ${view.foodMenu ? `<div class="food-menu">
       <button class="menu-item" data-act="food">Aggiungi alimento</button>
       <button class="menu-item" data-act="diary-dialog">Incolla un riepilogo</button>
@@ -3431,7 +3431,7 @@ function act(a, el) {
     }
     case "adesso-tutto": view.adessoTutto = !view.adessoTutto; break;
     case "adesso-compact": view.adessoCompatta = view.adessoCompatta === false; break;
-    case "plan-toggle": view.planOpen = view.planOpen === false; if (view.planOpen) view.listaAperta = true; break;
+    case "plan-toggle": view.planOpen = view.planOpen === false; if (view.planOpen) view.listaAperta = true; setTimeout(() => { const b = document.querySelector("[data-act=\"plan-toggle\"]"); if (b) b.scrollIntoView({ block: "center" }); }, 120); break;
     case "med-kcal": {
       // target calorie confermato dal medico: lo scrive l'utente, il codice non lo decide
       const v = prompt("Target calorie confermato dal medico (kcal):", String(medicalKcal() || ""));
