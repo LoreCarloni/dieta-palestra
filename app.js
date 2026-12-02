@@ -3038,8 +3038,10 @@ function act(a, el) {
       break;
     }
     case "plan-done": {
-      // le modifiche si salvano man mano: questo pulsante solo chiude la finestra
-      closeDialog(); render();
+      // le modifiche si salvano man mano: questo pulsante solo chiude la finestra, senza ridisegnare la pagina
+      view.dialogPlan = false;
+      if (dlg().open) dlg().close();
+      document.documentElement.style.overflow = ""; document.body.style.overflow = "";
       break;
     }
     case "fav-g": {
