@@ -1719,22 +1719,33 @@ document.addEventListener("pointerdown", (e) => {
   act(b.dataset.act, b);
 }, { passive: false });
 document.addEventListener("click", (e) => { if (window._saltaClic) { window._saltaClic = false; e.stopPropagation(); e.preventDefault(); } }, true);
-// swipe in giu: chiude la finestra quando il contenuto e in cima (con il dito in qualsiasi punto della finestra)
+// trascinare la finestra verso il basso dall'alto la chiude: segue il dito e si chiude se la trascini abbastanza
 function attivaSwipeChiusura(d) {
   if (d._swipe) return;
   d._swipe = true;
-  let y0 = null, inCima = false;
-  const inCimaOra = () => d.scrollTop <= 0 && ((document.getElementById("dlg-body") || d).scrollTop <= 0);
-  d.addEventListener("pointerdown", (e) => { y0 = e.clientY; inCima = inCimaOra(); }, { passive: true });
-  const chiudi = (e) => {
+  let y0 = null, dy = 0, trascino = false;
+  const inCima = () => d.scrollTop <= 0 && ((document.getElementById("dlg-body") || d).scrollTop <= 0);
+  d.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; trascino = false; }, { passive: true });
+  d.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
-    const dy = e.clientY - y0;
-    const ok = inCima && dy > 80 && inCimaOra();
+    const delta = e.touches[0].clientY - y0;
+    if (!trascino && delta > 12 && inCima()) trascino = true;
+    if (!trascino) return;
+    dy = Math.max(0, delta);
+    d.style.transition = "none";
+    d.style.transform = "translateY(" + dy + "px)";
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const fine = () => {
+    if (y0 === null) return;
     y0 = null;
-    if (ok) closeDialog();
+    if (!trascino) return;
+    trascino = false;
+    if (dy > 120) { d.style.transition = "transform .2s ease, opacity .2s ease"; d.style.transform = "translateY(100%)"; d.style.opacity = "0"; setTimeout(() => { d.style.transition = ""; d.style.transform = ""; d.style.opacity = ""; closeDialog(); }, 200); }
+    else { d.style.transition = "transform .2s ease"; d.style.transform = ""; setTimeout(() => { d.style.transition = ""; }, 220); }
   };
-  d.addEventListener("pointerup", chiudi, { passive: true });
-  d.addEventListener("pointercancel", () => { y0 = null; }, { passive: true });
+  d.addEventListener("touchend", fine, { passive: true });
+  d.addEventListener("touchcancel", fine, { passive: true });
 }
 function openDialog(html) {
   const d = dlg();
