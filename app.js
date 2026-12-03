@@ -247,7 +247,8 @@ function targets(k) {
   // il target confermato dal medico vale sempre, anche nei giorni normali
   // il target del medico e la base; nei giorni di recupero si toglie il taglio anche sopra il target del medico
   let kcal = med > 0 ? med : b.kcal;
-  if (plan) kcal = Math.max(0, kcal - plan.cutKcal);
+  // nei giorni di recupero il target scende a 1250 kcal (o meno, se il taglio e maggiore)
+  if (plan) kcal = Math.min(Math.max(0, kcal - plan.cutKcal), 1250);
   // recupero: l'eccesso di carboidrati del giorno prima toglie grammi di carboidrati da oggi, le calorie restano quelle del target
   // l'eccesso di carboidrati di ieri (cibi e bevande registrati) si calcola direttamente dai dati di ieri, senza bisogno di premere Rigenera
   const debito = debitoAccumulato(k);
