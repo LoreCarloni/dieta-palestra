@@ -743,8 +743,6 @@ function renderFumo() {
     <section class="card" style="text-align:center;padding:14px 10px">
 
       <div class="muted small">${T("sigarette oggi", "cigarettes today")}</div>
-      <div style="font-size:1.4rem;font-weight:800;line-height:1.2;margin-top:10px">${esc(commento.titolo)}</div>
-      <div class="small" style="margin-top:6px">${esc(commento.testo)}</div>
     </section>
     <div style="text-align:center;margin:-6px 0 10px"><button class="link" data-act="fumo-breathing">${T("Breathing Space · 3 minuti", "Breathing Space · 3 minutes")}</button></div>
     <div class="btns" style="justify-content:center;gap:18px;margin-bottom:16px">
