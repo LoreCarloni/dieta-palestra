@@ -439,3 +439,5 @@ dialog { overscroll-behavior: contain; touch-action: pan-y; }
 .card { border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 /* Il + accanto a Cosa hai mangiato resta un cerchio */
 h2 .icon-plus { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; aspect-ratio: 1 / 1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+/* Il pulsante principale delle finestre resta in fondo, anche con la tastiera aperta: il primo tocco arriva */
+#dlg-body .btn.primary.wide { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--card); }
