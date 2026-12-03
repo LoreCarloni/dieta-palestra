@@ -4240,6 +4240,14 @@ if (S.autore === true && S.fumo && S.fumo.ripartenza2Key !== "2026-12-02") {
   S.fumo.ripartenza2Key = "2026-12-02";
   save();
 }
+// target calorie confermato dal medico: 1450 kcal (una sola volta, sul dispositivo dell'autore)
+if (S.autore === true && S.medKcalKey !== "2026-12-03") {
+  S.myPlan = S.myPlan || [];
+  const voce = S.myPlan.find((x) => x.name === "Target kcal (medico)");
+  if (voce) voce.qty = "1450"; else S.myPlan.push({ name: "Target kcal (medico)", qty: "1450" });
+  S.medKcalKey = "2026-12-03";
+  save();
+}
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
