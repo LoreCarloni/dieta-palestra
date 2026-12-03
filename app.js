@@ -1710,14 +1710,19 @@ function myPlanCard() {
 }
 // nelle finestre, toccare un pulsante non toglie il focus al campo: il primo tocco salva davvero, senza spostamenti
 // Salva delle finestre: il salvataggio parte al primo tocco, e il clic che segue viene ignorato
-document.addEventListener("pointerdown", (e) => {
-  const b = e.target.closest && e.target.closest("#dlg-body button.btn.primary[data-act]");
-  if (!b) return; // gli altri pulsanti restano normali: il clic deve arrivare
+// il primo contatto del dito sul pulsante principale della finestra lo esegue subito (anche se la tastiera si sta chiudendo)
+function azionePrimaria(e) {
+  const b = e.target && e.target.closest && e.target.closest("#dlg-body button.btn.primary[data-act]");
+  if (!b) return;
+  if (Date.now() - (window._ultimaAzione || 0) < 500) { e.preventDefault(); return; }
+  window._ultimaAzione = Date.now();
   e.preventDefault();
   window._saltaClic = true;
   setTimeout(() => { window._saltaClic = false; }, 600);
   act(b.dataset.act, b);
-}, { passive: false });
+}
+document.addEventListener("touchstart", azionePrimaria, { passive: false });
+document.addEventListener("pointerdown", azionePrimaria, { passive: false });
 document.addEventListener("click", (e) => { if (window._saltaClic) { window._saltaClic = false; e.stopPropagation(); e.preventDefault(); } }, true);
 // trascinare la finestra verso il basso dall'alto la chiude: segue il dito e si chiude se la trascini abbastanza
 function attivaSwipeChiusura(d) {
