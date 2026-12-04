@@ -717,13 +717,11 @@ const MCD_MACROS = [
   { re: /^salsa agrodolce mcdonald/i, p: 0.2, c: 11, f: 0.3 },
 ];
 function ensureMcdMacros() {
-  if (S.mcdMacrosFixed) return;
   let n = 0;
   Object.values(S.days).forEach((d) => (d.meals || []).forEach((m) => {
     const hit = MCD_MACROS.find((x) => x.re.test(String(m.name)));
     if (hit && !(m.p || m.c || m.f) && m.kcal > 0) { m.p = hit.p; m.c = hit.c; m.f = hit.f; n++; }
   }));
-  S.mcdMacrosFixed = true;
   if (n) save();
 }
 function ensureMomCutlet() {
@@ -1284,7 +1282,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v486", "App version: v486")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v487", "App version: v487")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
