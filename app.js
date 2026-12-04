@@ -709,6 +709,7 @@ function ensureProteinPowder() {
 }
 // Voci McDonald's inserite solo con le calorie: una volta sola completo i macro dai valori ufficiali (per porzione).
 const MCD_MACROS = [
+  { re: /^big mac menu large/i, p: 32.6, c: 93, f: 50 }, // Big Mac + patatine grandi, senza bevanda
   { re: /^big mac/i, p: 27, c: 42, f: 29 },
   { re: /^patatine grandi/i, p: 5.6, c: 51, f: 21 },
   { re: /^mcchicken/i, p: 21, c: 46, f: 19 },
@@ -1282,7 +1283,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v487", "App version: v487")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v488", "App version: v488")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
