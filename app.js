@@ -1293,7 +1293,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v508", "App version: v508")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v509", "App version: v509")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1702,7 +1702,7 @@ function planItemsHtml(conFrecce = true, pastoFiltro = null) {
     const badge = fd ? sourceBadge(fd) : "";
     const pastoRiga = (x.match(/\((colazione|pranzo|spuntino|cena)\)/i) || [])[1] || "";
     // nel titolo solo il nome del cibo: i grammi sono nel pulsante qui sotto
-    const shown = x.replace(/,?\s*bloccato\b/i, "").replace(/^Aggiungi alimento\s*/i, "").replace(/\s*\((colazione|pranzo|spuntino|cena)\)/i, "").replace(/,\s*[\d.,]+\s*g\b/gi, "");
+    const shown = x.replace(/,?\s*bicchiere\s*\d+/i, "").replace(/,?\s*bloccato\b/i, "").replace(/^Aggiungi alimento\s*/i, "").replace(/\s*\((colazione|pranzo|spuntino|cena)\)/i, "").replace(/,\s*[\d.,]+\s*g\b/gi, "");
     // calorie e carboidrati di questa riga: se un valore e assurdo si vede subito
     const its = parseDiary(x);
     const nums = its.length ? `<span class="muted small">${Math.round(its.reduce((a, y) => a + y.kcal, 0))} kcal, C ${Math.round(its.reduce((a, y) => a + (y.c || 0), 0))} g</span>` : `<span class="muted small">valori mancanti</span>`;
@@ -4347,7 +4347,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v508";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v509";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
