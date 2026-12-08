@@ -1283,7 +1283,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v488", "App version: v488")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v489", "App version: v489")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1696,7 +1696,7 @@ function planItemsHtml(conFrecce = true, pastoFiltro = null) {
     // calorie e carboidrati di questa riga: se un valore e assurdo si vede subito
     const its = parseDiary(x);
     const nums = its.length ? `<span class="muted small">${Math.round(its.reduce((a, y) => a + y.kcal, 0))} kcal, C ${Math.round(its.reduce((a, y) => a + (y.c || 0), 0))} g</span>` : `<span class="muted small">valori mancanti</span>`;
-    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-values" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
+    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-values" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-dup-one" data-i="${i}">${T("Duplica","Duplicate")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
   }).join("");
   const aperta = !!view.listaAperta;
   return `<div class="lista-box${aperta ? " aperta" : ""}"${aperta ? "" : " data-act=\"lista-toggle\" style=\"cursor:pointer\""}>${righeHtml}</div>${lines.length > 3 ? `<button class="btn ghost wide" style="margin-top:6px" data-act="lista-toggle">${aperta ? T("Riduci", "Collapse") : T("Mostra tutto", "Show all")}</button>` : ""}`;
@@ -3288,6 +3288,19 @@ function act(a, el) {
       S.plannedDinner = lines.join("\n");
       S.lastAdded = lines[idx];
       closeDialog(); toast("Grammi aggiornati"); break;
+    }
+    case "plan-dup-one": {
+      // duplica: copia la riga che vedi subito sotto, senza blocco; la copia resta nella previsione di oggi
+      const visti = vistaPrevisione().split("\n").filter((x) => x.trim());
+      const line = visti[+el.dataset.i];
+      if (!line) break;
+      const copia = line.replace(/,?\s*bloccato\b/ig, "").trim();
+      const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
+      const j = righe.findIndex((l) => l === line);
+      if (j >= 0) righe.splice(j + 1, 0, copia); else righe.push(copia);
+      S.plannedDinner = righe.join("\n");
+      S.planManual = true; S.lastAdded = copia; save(); render();
+      break;
     }
     case "plan-block-one": {
       // blocca: il cibo resta nella previsione e non viene ridotto dal ricalcolo, ma non passa tra i mangiati
