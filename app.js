@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v493", "App version: v493")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v494", "App version: v494")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1782,7 +1782,8 @@ function favMsg() {
   if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
 }
 function planDialogHtml() {
-  return `${view.favMsg ? `<p class="small" style="font-weight:600;margin:4px 0 10px">${esc(view.favMsg)}</p>` : ""}${favCardHtml(false)}<button class="btn wide" data-act="plan-done">${T("Chiudi","Close")}</button>`;
+  const tolti = ((S.escluseGiorno || {})[view.date || todayKey()] || []).length;
+  return `${view.favMsg ? `<p class="small" style="font-weight:600;margin:4px 0 10px">${esc(view.favMsg)}</p>` : ""}${tolti ? `<button class="btn ghost wide" style="margin-bottom:10px" data-act="plan-riapri">Riapri i cibi tolti oggi (${tolti})</button>` : ""}${favCardHtml(false)}<button class="btn wide" data-act="plan-done">${T("Chiudi","Close")}</button>`;
 }
 function closeDialog() { view.dialogPlan = false; if (dlg().open) dlg().close(); document.documentElement.style.overflow = ""; document.body.style.overflow = ""; }
 document.addEventListener("close", (e) => { if (e.target.id === "dlg") stopScan(); }, true);
@@ -3332,6 +3333,13 @@ function act(a, el) {
       if (j >= 0) righe.splice(j + 1, 0, copia); else righe.push(copia);
       S.plannedDinner = righe.join("\n");
       S.planManual = true; S.lastAdded = copia; save(); render();
+      break;
+    }
+    case "plan-riapri": {
+      // riapre i cibi che hai tolto oggi con Non oggi o con la X: tornano a essere proposti dalla previsione
+      if (S.escluseGiorno) delete S.escluseGiorno[view.date || todayKey()];
+      S.planManual = false; save(); render();
+      if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
       break;
     }
     case "plan-block-one": {
