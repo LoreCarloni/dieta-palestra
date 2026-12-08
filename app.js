@@ -1228,6 +1228,7 @@ function favHitCached(nome) {
 }
 function favHit(nome) {
   nome = String(nome).replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "").trim(); // il pasto scritto tra parentesi non fa parte del nome
+  nome = nome.replace(/\bjust way\b/i, "JUST WHEY"); // errore di scrittura frequente nei preferiti
   const n = norm(nome).trim();
   const pasta = /pasta/.test(n);
   // alimenti senza valori (kcal vuote o zero) non contano: si usa il primo con i valori
@@ -1283,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v489", "App version: v489")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v490", "App version: v490")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3010,7 +3011,7 @@ function act(a, el) {
       }
       const pasto = pastoDiPreferito(norm(pezzi[0]));
       const righe = trovati.map((x) => {
-        let g = (S.favGrams || {})[x.pz] || (/whey|polvere/i.test(x.pz) ? 15 : gramiAutomatici(x.hit));
+        let g = (S.favGrams || {})[x.pz] || ((/whey|polvere/i.test(x.pz) || /whey|polvere/i.test(x.hit.name)) ? 15 : gramiAutomatici(x.hit));
         // carne e pesce: da 100 a 150 g
         if (/pollo|tacchino|cotolett|fesa|petto|manzo|tonno|merluzzo|nasello|pesce/i.test(x.pz)) g = Math.min(150, Math.max(100, g));
         return `${x.hit.name}, ${g} g`;
