@@ -1285,7 +1285,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v501", "App version: v501")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v502", "App version: v502")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2779,7 +2779,7 @@ function testoSchermataDaCopiare() {
   try {
     const k = todayKey(), tg = targets(k), t = totals(k);
     parti.push("--- Diagnostica previsione ---\n" + JSON.stringify({
-      data: k, planManual: !!S.planManual, autoForecast: !!S.autoForecast,
+      data: k, mangiatiOggi: ((S.days || {})[k] || {}).meals ? S.days[k].meals.map((m) => m.name) : [], preferiti: S.favFoods || [], planManual: !!S.planManual, autoForecast: !!S.autoForecast,
       previsioneSalvata: S.plannedDinner || "", autoAll: S.autoAll || [], blockedToday: S.blockedToday || "",
       escluseOggi: (S.escluseGiorno || {})[k] || [], targetKcal: tg.kcal, mangiatoKcal: t.kcal, rimastoKcal: tg.kcal - t.kcal,
       targetProteine: tg.protein, mangiateProteine: t.p, targetCarboidrati: tg.carbs, mangiatiCarboidrati: t.c, targetGrassi: tg.fat, mangiatiGrassi: t.f,
