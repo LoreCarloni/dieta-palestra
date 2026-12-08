@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v492", "App version: v492")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v493", "App version: v493")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2766,6 +2766,32 @@ function download(name, content, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+// copia tutto il testo della schermata (o della finestra aperta), con un tasto sempre visibile
+function testoSchermataDaCopiare() {
+  const aperta = dlg().open ? document.getElementById("dlg-body") : null;
+  const parti = [];
+  const main = document.getElementById("main");
+  if (main) parti.push(main.innerText);
+  if (aperta) parti.push("--- Finestra aperta ---\n" + aperta.innerText);
+  return parti.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function copiaTestoSchermata() {
+  const testo = testoSchermataDaCopiare();
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = testo; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    toast(ok ? "Schermata copiata" : "Copia non riuscita: seleziona il testo a mano");
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(testo).then(() => toast("Schermata copiata"), fallback);
+  } else fallback();
+}
+const btnCopia = document.getElementById("copia-schermata");
+if (btnCopia) btnCopia.addEventListener("click", copiaTestoSchermata);
+
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg; t.classList.add("show");
