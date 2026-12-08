@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v491", "App version: v491")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v492", "App version: v492")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3299,7 +3299,8 @@ function act(a, el) {
       const visti = vistaPrevisione().split("\n").filter((x) => x.trim());
       const line = visti[+el.dataset.i];
       if (!line) break;
-      const copia = line.replace(/,?\s*bloccato\b/ig, "").trim();
+      // la copia e una tua scelta: la tengo bloccata, cosi non viene tolta se sei sopra le calorie
+      const copia = line.replace(/,?\s*bloccato\b/ig, "").trim() + ", bloccato";
       const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
       const j = righe.findIndex((l) => l === line);
       if (j >= 0) righe.splice(j + 1, 0, copia); else righe.push(copia);
