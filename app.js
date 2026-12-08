@@ -482,6 +482,7 @@ function refreshForecast() {
   const seenNames = new Set();
   const uniq = (S.plannedDinner || "").split("\n").filter((x) => {
     if (!x.trim()) return false;
+    if (/bloccat/i.test(x)) return true; // le righe bloccate (anche le copie fatte con Duplica) non si tolgono
     const key = foodKey(x).replace(/:.*$/, "").trim();
     if (seenNames.has(key)) return false;
     seenNames.add(key); return true;
@@ -1284,7 +1285,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v497", "App version: v497")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v498", "App version: v498")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
