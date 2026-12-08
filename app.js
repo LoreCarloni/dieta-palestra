@@ -1293,7 +1293,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v509", "App version: v509")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v510", "App version: v510")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1364,7 +1364,7 @@ const planRank = (x) => (x.name === "Target kcal (medico)" ? 99 : (PLAN_ORDER.fi
 // Crea la previsione: tiene i pasti fissi e completa il resto con alimenti magri, pasta e verdura, fino al target.
 // I cibi che mangi piu spesso negli ultimi 30 giorni, con la porzione tipica (mediana dei grammi).
 // chiave dell'alimento: le prime due parole significative (fiocchi d'avena = fiocchi di avena integrali)
-const foodGroup = (name) => norm(name).split(/[^a-z0-9]+/).filter((w) => w.length > 2).slice(0, 2).join(" ");
+const foodGroup = (name) => { const n = norm(name); if (/^uov/.test(n.trim())) return "uova"; return n.split(/[^a-z0-9]+/).filter((w) => w.length > 2).slice(0, 2).join(" "); }; // tutte le uova sono un solo gruppo
 // riga gia nella previsione che corrisponde a un tuo preferito (anche con il nome del database)
 function rigaPreferita(l) {
   // preferita solo se il nome del cibo coincide con una voce salvata (anche tramite il database): niente confronti parziali
@@ -3515,7 +3515,7 @@ function act(a, el) {
       if (!target) break;
       { const giornoX = view.date || todayKey(); const mangiati = ((S.days || {})[giornoX] || {}).meals || [];
         const nomeX = foodGroup(target.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "").trim());
-        if (mangiati.some((m) => foodGroup(String(m.name || "")) === nomeX)) { S.escluseGiorno = S.escluseGiorno || {}; S.escluseGiorno[giornoX] = [...(S.escluseGiorno[giornoX] || []), nomeX]; } }
+        S.escluseGiorno = S.escluseGiorno || {}; S.escluseGiorno[giornoX] = [...(S.escluseGiorno[giornoX] || []), nomeX]; } // la X tolta non torna nella previsione di oggi
       unblock([target]);
       const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
       const j = righe.findIndex((l) => l === target || foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
@@ -4347,7 +4347,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v509";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v510";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
