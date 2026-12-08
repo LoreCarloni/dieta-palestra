@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v495", "App version: v495")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v496", "App version: v496")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2967,7 +2967,7 @@ function act(a, el) {
       const j = righe.findIndex((l) => l === target || foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
       if (j >= 0) righe.splice(j, 1);
       S.plannedDinner = righe.join("\n");
-      S.planManual = true; save(); toast("Non lo ripropongo per oggi"); render();
+      S.planManual = false; save(); toast("Non lo ripropongo per oggi"); render();
       break;
     }
     case "plan-up":
@@ -3332,7 +3332,7 @@ function act(a, el) {
       const j = righe.findIndex((l) => l === line);
       if (j >= 0) righe.splice(j + 1, 0, copia); else righe.push(copia);
       S.plannedDinner = righe.join("\n");
-      S.planManual = true; S.lastAdded = copia; save(); render();
+      S.planManual = false; S.lastAdded = copia; save(); render();
       break;
     }
     case "plan-riapri": {
