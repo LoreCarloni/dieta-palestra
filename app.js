@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v494", "App version: v494")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v495", "App version: v495")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3487,13 +3487,10 @@ function act(a, el) {
       break;
     }
     case "plan-del-one": {
-      // la X toglie la riga che vedi (stessa lista della previsione) e non la ripropone per questa giornata
+      // la X toglie solo la riga che vedi (stessa lista della previsione): non esclude il cibo per oggi, quello lo fa Non oggi
       const visti = vistaPrevisione().split("\n").filter((x) => x.trim());
       const target = visti[+el.dataset.i];
       if (!target) break;
-      S.escluseGiorno = S.escluseGiorno || {};
-      // il cibo da escludere e quello prima della virgola (per esempio Albume, bicchiere 1 diventa Albume)
-      S.escluseGiorno[view.date] = [...(S.escluseGiorno[view.date] || []), foodGroup(target.split(/,|\s+con\s+/i)[0].trim())];
       unblock([target]);
       const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
       const j = righe.findIndex((l) => l === target || foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
