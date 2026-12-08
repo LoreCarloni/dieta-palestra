@@ -1284,7 +1284,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v490", "App version: v490")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v491", "App version: v491")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2929,13 +2929,17 @@ function act(a, el) {
     }
     case "plan-no-oggi": {
       // tolgo la riga e non la ripropongo per questa giornata
-      const righe = sortPlanLines(S.plannedDinner);
-      const target = righe[+el.dataset.i];
+      // stessa lista che vedi nella previsione: tolgo la riga che hai toccato, anche se e bloccata
+      const visti = vistaPrevisione().split("\n").filter((x) => x.trim());
+      const target = visti[+el.dataset.i];
       if (!target) break;
       S.escluseGiorno = S.escluseGiorno || {};
       const giorno = view.date;
-      S.escluseGiorno[giorno] = [...(S.escluseGiorno[giorno] || []), foodGroup(foodKey(target))];
-      S.plannedDinner = righe.filter((_, k) => k !== +el.dataset.i).join("\n");
+      S.escluseGiorno[giorno] = [...(S.escluseGiorno[giorno] || []), foodGroup(target.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "").trim())];
+      const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
+      const j = righe.findIndex((l) => l === target || foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
+      if (j >= 0) righe.splice(j, 1);
+      S.plannedDinner = righe.join("\n");
       S.planManual = true; save(); toast("Non lo ripropongo per oggi"); render();
       break;
     }
