@@ -109,6 +109,14 @@ function tieniUnPreferito(righe) {
   });
 }
 function save() {
+  // le uova si contano a pezzi da 60 g: una riga di uova con grammi diversi viene riportata al pezzo intero (minimo 60 g)
+  if (S.plannedDinner) S.plannedDinner = S.plannedDinner.split("\n").map((l) => {
+    if (!/^uov/i.test(l.trim())) return l;
+    const m = l.match(/(\d+(?:[.,]\d+)?)\s*g\b/i);
+    if (!m) return l;
+    const pezzi = Math.max(1, Math.round(parseFloat(m[1].replace(",", ".")) / 60));
+    return l.replace(m[0], pezzi * 60 + " g");
+  }).join("\n");
   // copia di sicurezza dentro l'app: aggiornata al massimo ogni due ore, se il browser la permette
   try { const t = Date.now(); if (t - Number(localStorage.getItem("dieta-palestra-snap-t") || 0) > 2 * 3600 * 1000) { localStorage.setItem("dieta-palestra-snap", JSON.stringify(S)); localStorage.setItem("dieta-palestra-snap-t", String(t)); } } catch (e) {}
   _searchCache.clear(); // dopo ogni salvataggio le ricerche si rifanno, cosi le modifiche agli alimenti si vedono
@@ -1285,7 +1293,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v505", "App version: v505")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v506", "App version: v506")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4335,7 +4343,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v505";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v506";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
