@@ -1285,7 +1285,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v500", "App version: v500")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v501", "App version: v501")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3345,7 +3345,7 @@ function act(a, el) {
       if (j >= 0) righe.splice(j + 1, 0, copia); else righe.push(copia);
       S.plannedDinner = righe.join("\n");
       S.planManual = false; S.lastAdded = copia; save(); render();
-      toast("Copia aggiunta alla previsione");
+      { const nomeBase = foodGroup(foodKey(copia)); const quante = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && foodGroup(foodKey(l)) === nomeBase).length; const viste = vistaPrevisione().split("\n").filter((l) => l.trim() && foodGroup(foodKey(l)) === nomeBase).length; toast("Copia: righe salvate " + quante + ", visibili " + viste); }
       break;
     }
     case "plan-riapri": {
