@@ -102,7 +102,7 @@ function tieniUnPreferito(righe) {
   return righe.filter((l) => {
     if (rigaPreferita(l)) return migliori.get(chiaveRiga(l)) === l;
     const k = chiaveRiga(l);
-    if (!k || /bicchiere/i.test(l)) return true;
+    if (!k || /bicchiere/i.test(l) || /bloccat/i.test(l)) return true; // le righe bloccate, anche le copie di Duplica, restano
     if (viste.has(k)) return false;
     viste.add(k);
     return true;
@@ -1285,7 +1285,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v499", "App version: v499")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v500", "App version: v500")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
