@@ -1285,7 +1285,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v504", "App version: v504")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v505", "App version: v505")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4333,3 +4333,20 @@ try { pulisciPreferiti(); } catch (e) { segnalaErrore("pulizia preferiti", e); }
 try { if (S.plannedDinner) save(); } catch (e) { segnalaErrore("pulizia previsione", e); } // all'avvio ripulisco anche la previsione gia salvata
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
+
+// aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v505";
+(async () => {
+  try {
+    const r = await fetch("sw.js", { cache: "no-store" });
+    const t = await r.text();
+    const m = t.match(/const CACHE = "([^"]+)"/);
+    if (!m || m[1] === VERSIONE_IN_ESECUZIONE) return;
+    const gia = sessionStorage.getItem("ricaricata-per");
+    if (gia === m[1]) return; // evita un ciclo di ricarica
+    sessionStorage.setItem("ricaricata-per", m[1]);
+    if ("serviceWorker" in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((g) => g.unregister())); }
+    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
+    location.reload();
+  } catch (e) { /* offline o errore di rete: resto sulla versione attuale */ }
+})();
