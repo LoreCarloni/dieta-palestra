@@ -1293,7 +1293,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v517", "App version: v517")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v518", "App version: v518")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3342,6 +3342,7 @@ function act(a, el) {
       closeDialog(); toast("Grammi aggiornati"); break;
     }
     case "plan-dup-one": {
+      try {
       // duplica: copia la riga che vedi subito sotto, senza blocco; la copia resta nella previsione di oggi
       const visti = vistaPrevisione().split("\n").filter((x) => x.trim());
       const line = visti[+el.dataset.i];
@@ -3354,6 +3355,7 @@ function act(a, el) {
       S.plannedDinner = righe.join("\n");
       S.planManual = false; S.lastAdded = copia; save(); render();
       { const nomeBase = foodGroup(foodKey(copia)); const quante = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && foodGroup(foodKey(l)) === nomeBase).length; const viste = vistaPrevisione().split("\n").filter((l) => l.trim() && foodGroup(foodKey(l)) === nomeBase).length; toast("Copia: righe salvate " + quante + ", visibili " + viste); }
+      } catch (e) { segnalaErrore("duplica", e); toast("Duplica non riuscito: " + ((e && e.message) || e)); }
       break;
     }
     case "plan-riapri": {
@@ -4347,7 +4349,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v517";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v518";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
