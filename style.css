@@ -363,7 +363,6 @@ h2 .link { white-space: nowrap; font-size: 0.9rem; padding: 0 0 0 8px; }
 .prev-week { font-size: 0.7rem; font-weight: 600; color: #6b7a99; letter-spacing: 0.02em; display: block; }
 
 /* titolo della previsione su una sola riga */
-h2.plan-h2 { white-space: nowrap; font-size: 0.9rem; letter-spacing: 0.03em; gap: 6px; }
 h2.plan-h2 .link { font-size: 0.9rem; }
 .plan-edit { display: block; margin: -4px 0 6px; font-size: 0.85rem; padding: 0; }
 
@@ -441,11 +440,6 @@ dialog { overscroll-behavior: contain; touch-action: pan-y; }
 h2 .icon-plus { flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; aspect-ratio: 1 / 1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 /* Il pulsante principale delle finestre resta in fondo, anche con la tastiera aperta: il primo tocco arriva */
 #dlg-body .btn.primary.wide { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--card); }
-/* Cosa hai mangiato: un tasto colorato, riconoscibile come pulsante */
-h2.tasto-sezione { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; background: var(--accent); color: var(--card); border: 0; border-radius: 14px; padding: 12px 16px; margin: 6px 0 12px; box-shadow: 0 2px 6px rgba(31,157,107,0.25); font-size: 1.05rem; }
-h2.tasto-sezione .muted { color: var(--card); opacity: 0.85; }
-h2.tasto-sezione .icon-plus { background: var(--card); color: var(--accent); }
-h2.tasto-sezione .pill { background: rgba(255,255,255,0.25); color: var(--card); }
 
 /* Copia tutta la schermata: pulsante sempre visibile sopra la barra in basso */
 #copia-schermata { position: fixed; left: 50%; transform: translateX(-50%); bottom: 78px; z-index: 50; background: var(--accent); color: #fff; border: 0; border-radius: 999px; padding: 14px 22px; font-size: 1rem; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,0.25); cursor: pointer; white-space: nowrap; }
@@ -461,3 +455,8 @@ h2.tasto-sezione .pill { background: rgba(255,255,255,0.25); color: var(--card);
 .row .link.small-link:active, .pa:active { background: var(--accent-soft); }
 .pa.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .row .link.small-link:disabled, .pa:disabled { opacity: 0.6; }
+
+/* Tutte le sezioni hanno lo stesso titolo: maiuscolo, stessa misura, stessa spaziatura */
+h2, h2.plan-h2, h2.tasto-sezione { font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); background: none; border: 0; padding: 0; margin: 0 0 10px; white-space: normal; }
+h2 .link, h2 .badge { white-space: nowrap; }
+h2.plan-h2 .link { font-size: 0.9rem; }
