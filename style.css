@@ -454,3 +454,8 @@ h2.plan-h2 .link { font-size: 0.9rem; }
 .btn.ghost { background: var(--card); color: var(--text); border: 1px solid var(--line); }
 .btn.primary { background: var(--accent); color: #fff; border: 0; }
 #copia-schermata { padding: 10px 16px; font-size: 0.9rem; }
+
+/* Titolo apribile (Cosa hai mangiato): tutta la riga si tocca, la freccia a destra indica apri e chiudi, come nelle liste delle app di sistema */
+h2.tasto-sezione { cursor: pointer; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+h2.tasto-sezione .chev { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); transition: transform 0.2s ease; margin-left: auto; }
+h2.tasto-sezione .chev.su { transform: rotate(180deg); }
