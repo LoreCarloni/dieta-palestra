@@ -100,6 +100,7 @@ function tieniUnPreferito(righe) {
   // ogni cibo compare una volta sola nella previsione, anche se non e un preferito (per esempio le nocciole ripetute)
   const viste = new Set();
   return righe.filter((l) => {
+    if (/bloccat/i.test(l)) return true; // le righe bloccate, anche le copie, restano
     if (rigaPreferita(l)) return migliori.get(chiaveRiga(l)) === l;
     const k = chiaveRiga(l);
     if (!k || /bicchiere/i.test(l) || /bloccat/i.test(l)) return true; // le righe bloccate, anche le copie di Duplica, restano
@@ -370,7 +371,7 @@ const sortPlanLines = (text) => {
   const migliori = new Map();
   righe.forEach((l) => { if (!rigaPreferita(l)) return; const k = chiaveRiga(l); const prev = migliori.get(k); if (!prev || (/bloccat/i.test(l) && !/bloccat/i.test(prev))) migliori.set(k, l); });
   const usate = new Set();
-  righe = righe.filter((l) => { if (!rigaPreferita(l)) return true; const k = chiaveRiga(l); if (usate.has(k) || migliori.get(k) !== l) return false; usate.add(k); return true; });
+  righe = righe.filter((l) => { if (!rigaPreferita(l) || /bloccat/i.test(l)) return true; const k = chiaveRiga(l); if (usate.has(k) || migliori.get(k) !== l) return false; usate.add(k); return true; });
   if (S.planManual) return righe; // l'ordine l'hai scelto tu con le frecce
   return righe.map((l, i) => ({ l, i, r: mealRank(l) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.l);
 };
@@ -1293,7 +1294,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v518", "App version: v518")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v519", "App version: v519")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4349,7 +4350,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v518";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v519";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
