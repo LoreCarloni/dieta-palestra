@@ -837,7 +837,7 @@ function renderToday() {
   </section>
 
   <section class="card">
-    <h2 class="tasto-sezione" data-act="toggle-foods">${T("Cosa hai mangiato","What you ate")}  <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
+    <h2 class="tasto-sezione" data-act="toggle-foods">${T("Cosa hai mangiato","What you ate")}  <button class="icon-plus" data-act="food" aria-label="Aggiungi alimento">+</button></h2>
     ${view.foodMenu ? `<div class="food-menu">
       <button class="menu-item" data-act="food">Aggiungi alimento</button>
       <button class="menu-item" data-act="diary-dialog">Incolla un riepilogo</button>
@@ -1294,7 +1294,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v535", "App version: v535")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v536", "App version: v536")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1832,7 +1832,8 @@ function foodDialog() {
     ${duplicatesBanner()}
     <input id="f-slot" type="hidden" value="giorno">
     <input id="f-search" type="search" placeholder="Cerca: pasta, pollo, mela" autocomplete="off">
-    <div id="f-list" class="list"></div>`);
+    <div id="f-list" class="list"></div>
+    <div class="btns" style="margin-top:10px"><button class="btn ghost" data-act="diary-dialog">Incolla un riepilogo</button>${hasYesterday(todayKey()) ? `<button class="btn ghost" data-act="copy-yesterday">Come ieri</button>` : ""}<button class="btn ghost" data-act="copy-from-date">Copia da data</button></div>`);
   renderFoodList("");
 }
 const norm = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\bcroissant\b/g, "cornetto").replace(/\bbrioche\b/g, "cornetto");
@@ -4355,7 +4356,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v535";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v536";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
