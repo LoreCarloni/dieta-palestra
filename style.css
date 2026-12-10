@@ -571,3 +571,12 @@ section.card:has(> h2.tasto-sezione) {
   box-shadow: none !important;
   padding: 0 !important;
 }
+
+/* Intestazioni: stesso colore anche quando toccate o con il focus (niente grigio) */
+.sez-riga:hover, .sez-riga:active, .sez-riga:focus, .sez-riga:focus-visible,
+h2.tasto-sezione:hover, h2.tasto-sezione:active, h2.tasto-sezione:focus, h2.tasto-sezione:focus-visible {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
