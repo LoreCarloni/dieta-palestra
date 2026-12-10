@@ -487,10 +487,14 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
 
 /* Il + dentro la riga di intestazione: cerchio verde, stesso aspetto per tutte le sezioni */
 .sez-riga .icon-plus-in {
-  flex: none;
+  flex: 0 0 36px;
+  box-sizing: border-box;
   margin-left: auto;
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
@@ -500,4 +504,7 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
   font-size: 1.5rem;
   line-height: 1;
   font-weight: 600;
+  font-family: inherit;
+  text-align: center;
+  transform: translateY(-1px);
 }
