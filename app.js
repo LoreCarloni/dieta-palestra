@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v541", "App version: v541")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v542", "App version: v542")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -3404,6 +3404,7 @@ function act(a, el) {
       return customFoodDialog(nm);
     }
     case "plan-regen": {
+      { const gR = view.date || todayKey(); const tolti = (S.escluseRigenera || {})[gR] || []; if (S.escluseGiorno && S.escluseGiorno[gR] && tolti.length) { const da = [...tolti]; S.escluseGiorno[gR] = S.escluseGiorno[gR].filter((n, i, a) => { const j = da.indexOf(n); if (j >= 0) { da.splice(j, 1); return false; } return true; }); } if (S.escluseRigenera) delete S.escluseRigenera[gR]; }
       // dopo Rigenera la previsione resta com'e: non si chiude da sola
       // le righe bloccate restano come le hai scritte (stessi grammi), anche dopo Rigenera
       const bloccatePrima = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && /bloccat/i.test(l));
@@ -3523,7 +3524,8 @@ function act(a, el) {
       if (!target) break;
       { const giornoX = view.date || todayKey(); const mangiati = ((S.days || {})[giornoX] || {}).meals || [];
         const nomeX = foodGroup(target.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "").trim());
-        S.escluseGiorno = S.escluseGiorno || {}; S.escluseGiorno[giornoX] = [...(S.escluseGiorno[giornoX] || []), nomeX]; } // la X tolta non torna nella previsione di oggi
+        S.escluseGiorno = S.escluseGiorno || {}; S.escluseGiorno[giornoX] = [...(S.escluseGiorno[giornoX] || []), nomeX];
+        S.escluseRigenera = S.escluseRigenera || {}; S.escluseRigenera[giornoX] = [...(S.escluseRigenera[giornoX] || []), nomeX]; } // la X vale fino al prossimo Rigenera, non per tutta la giornata
       unblock([target]);
       const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
       const j = righe.findIndex((l) => l === target || foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
@@ -4360,7 +4362,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v541";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v542";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
