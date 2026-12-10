@@ -253,9 +253,9 @@ function debitoAccumulato(k) {
 function targets(k) {
   const b = baseTargets(k);
   const plan = planFor(k);
-  // In deficit le proteine restano a 2 g per chilo; nei giorni di recupero salgono a 2,2 g per chilo, per proteggere il muscolo.
+  // In deficit le proteine restano a 2 g per chilo; nei giorni di recupero salgono a 2,36 g per chilo, circa 150 g al peso attuale, per proteggere il muscolo.
   const refW = Math.min(b.w, (S.profile.goalWeight || b.w) + 10);
-  const protein = Math.round((plan ? 2.2 : 2.0) * refW);
+  const protein = Math.round((plan ? 2.36 : 2.0) * refW);
   const med = medicalKcal();
   // il target confermato dal medico vale sempre, anche nei giorni normali
   // il target del medico e la base; nei giorni di recupero si toglie il taglio anche sopra il target del medico
@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v550", "App version: v550")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v551", "App version: v551")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4361,7 +4361,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v550";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v551";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
