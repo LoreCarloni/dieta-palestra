@@ -508,3 +508,16 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
   text-align: center;
   transform: translateY(-1px);
 }
+
+/* Intestazioni di sezione: solo titolo testuale, il cerchio verde con il + è l'unico tasto */
+.sez-riga, .sez-riga:hover, .sez-riga:active {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  padding: 4px 0 !important;
+  margin: 8px 0 10px !important;
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+  color: var(--text) !important;
+}
