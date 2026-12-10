@@ -588,3 +588,12 @@ h2.tasto-sezione:focus-visible {
   line-height: 1 !important;
   overflow: hidden;
 }
+
+/* Il titolo resta su una riga sola */
+.sez-riga > span:first-child, h2.tasto-sezione {
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
