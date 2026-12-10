@@ -464,3 +464,14 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
 .sez-riga { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); padding: 12px 14px; margin: 0 0 12px; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; text-align: left; }
 .sez-riga .chev { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); transition: transform 0.2s ease; flex: none; }
 .sez-riga .chev.su { transform: rotate(180deg); }
+
+/* Tutti i tasti hanno la stessa misura, lo stesso font e la stessa forma. Cambia solo il colore: verde pieno per l'azione principale, bianco con bordo per le altre */
+.btn, .pa, .row .link.small-link, .sez-riga {
+  font-size: 0.9rem; font-weight: 600; min-height: 40px; padding: 9px 14px; line-height: 1.2;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
+}
+.btn.wide, .btn.ghost.wide { width: 100%; margin-top: 0; }
+.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pa.on, .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pa, .row .link.small-link { min-height: 36px; padding: 7px 12px; margin: 4px 6px 4px 0; }
