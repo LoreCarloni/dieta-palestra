@@ -597,3 +597,9 @@ h2.tasto-sezione:focus-visible {
   min-width: 0;
   flex: 1 1 auto;
 }
+
+/* Valori dei macro su una sola riga: "130 di 140 g" non va a capo */
+.macros b, .macro-btn b, .macros .macro-btn b {
+  white-space: nowrap;
+  display: block;
+}
