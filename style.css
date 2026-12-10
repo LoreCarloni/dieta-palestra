@@ -572,3 +572,19 @@ h2.tasto-sezione:focus-visible {
   outline: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Le tre intestazioni hanno la stessa altezza e la stessa larghezza */
+.sez-riga, h2.tasto-sezione {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  max-height: 52px !important;
+  margin: 0 0 12px !important;
+  padding: 0 10px 0 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  line-height: 1 !important;
+  overflow: hidden;
+}
