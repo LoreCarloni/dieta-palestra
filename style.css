@@ -475,3 +475,7 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
 .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .pa.on, .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .pa, .row .link.small-link { min-height: 36px; padding: 7px 12px; margin: 4px 6px 4px 0; }
+
+/* Titoli di tutte le sezioni: stesso font, stessa dimensione, maiuscolo e grassetto, anche per le righe apribili */
+.sez-riga, h2, h2.tasto-sezione, h2.plan-h2 { font-size: 0.9rem !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; line-height: 1.2 !important; }
+.sez-riga { min-height: 46px; }
