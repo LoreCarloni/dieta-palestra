@@ -556,3 +556,19 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
   outline: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Cosa hai mangiato: stesso riquadro verde delle altre due intestazioni, senza grigio al tocco */
+h2.tasto-sezione,
+h2.tasto-sezione:hover,
+h2.tasto-sezione:active,
+h2.tasto-sezione:focus,
+h2.tasto-sezione:focus-visible {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+  border: 1px solid var(--accent) !important;
+  border-radius: 22px !important;
+  padding: 10px 10px 10px 18px !important;
+  min-height: 52px !important;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
