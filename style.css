@@ -536,3 +536,30 @@ h2.tasto-sezione {
   box-sizing: border-box;
   cursor: pointer;
 }
+
+/* Stesso cerchio del + in tutte e tre le intestazioni */
+.sez-riga .icon-plus-in,
+h2.tasto-sezione .icon-plus {
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  max-width: 32px !important;
+  max-height: 32px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+  font-size: 1.3rem !important;
+  font-weight: 600 !important;
+  line-height: 32px !important;
+  text-align: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+}
