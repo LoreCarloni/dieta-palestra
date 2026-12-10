@@ -155,9 +155,13 @@ S.plansByDay = S.plansByDay || {};
 
 // Alimenti ripetuti ogni giorno: inseriti una sola volta all'apertura del giorno, ogni riga resta eliminabile.
 function applyHabits(k) {
-  if (!S.profile || k !== todayKey() || !S.dailyAuto.length) return;
+  if (!S.profile || k !== todayKey()) return;
   const d = day(k, true);
-  if (d.autoDone) return;
+  const visti = new Set();
+  S.dailyAuto = S.dailyAuto.filter((m) => { const n = norm(m.name); if (visti.has(n)) return false; visti.add(n); return true; });
+  const pulito = d.meals.filter((m, i, arr) => !(m.auto && arr.findIndex((x) => x.auto && norm(x.name) === norm(m.name)) !== i));
+  if (pulito.length !== d.meals.length) { d.meals = pulito; save(); }
+  if (d.autoDone || !S.dailyAuto.length) return;
   d.autoDone = true;
   d.meals.push(...S.dailyAuto.map((m) => ({ ...m, id: uid(), slot: "giorno", auto: true })));
   save();
@@ -1294,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v539", "App version: v539")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v540", "App version: v540")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4356,7 +4360,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v539";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v540";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
