@@ -808,7 +808,7 @@ function renderToday() {
   const todo = checklist.filter((c) => !c.ok).length;
 
   const foodKcal = d.meals.reduce((a, m) => a + m.kcal, 0);
-  const mealsHtml = `<div class="lista-box${view.mangiatiAperta ? " aperta" : ""}"${view.mangiatiAperta ? "" : " data-act=\"mangiati-toggle\" style=\"cursor:pointer\""}>${(view.foodsOpen ? d.meals : []).map((m) => `<div class="row"><div class="tap" data-act="edit-entry" data-kind="meal" data-id="${m.id}"><div>${esc(m.name)} ${(() => { const fd = allFoods().find((f) => norm(f.name).trim() === norm(m.name).trim()); return m.est ? `<span class="mark warn" title="stima">stima</span>` : fd ? sourceBadge(fd) : ""; })()}</div><div class="muted small">${m.auto ? "Inserito in automatico, eliminalo se non l'hai mangiato. " : ""}${SLOT_NAMES[m.slot] ? SLOT_NAMES[m.slot] + ", " : ""}${m.g ? (m.gEst ? "circa " : "") + r0(m.g) + " g, " : ""}P ${r0(m.p)} C ${r0(m.c)} G ${r0(m.f)}</div><button class="link small-link" data-act="edit-entry" data-kind="meal" data-id="${m.id}">Modifica</button> <button class="link small-link" data-act="dup-entry" data-id="${m.id}">Duplica</button> <button class="link small-link" data-act="toggle-repeat" data-id="${m.id}">${S.dailyAuto.some((x) => x.name === m.name) ? "Si ripete ogni giorno, tocca per smettere" : "Ripeti ogni giorno"}</button></div><div class="row-r"><span>${r0(m.kcal)}</span><button class="x" data-act="del-meal" data-id="${m.id}" aria-label="Elimina">×</button></div></div>`).join("")}</div>${(view.foodsOpen && d.meals.length > 3) ? `<button class="pa" style="margin-top:6px;width:100%" data-act="mangiati-toggle">${view.mangiatiAperta ? T("Riduci", "Collapse") : T("Mostra tutto", "Show all")}</button>` : ""}
+  const mealsHtml = `<div class="lista-box${view.mangiatiAperta ? " aperta" : ""}"${view.mangiatiAperta ? "" : " data-act=\"mangiati-toggle\" style=\"cursor:pointer\""}>${(view.foodsOpen ? d.meals : []).map((m) => `<div class="row"><div class="tap" data-act="edit-entry" data-kind="meal" data-id="${m.id}"><div>${esc(m.name)} ${(() => { const fd = m.fonte ? { name: m.name, ...m.fonte } : allFoods().find((f) => norm(f.name).trim() === norm(m.name).trim()); return m.est ? `<span class="mark warn" title="stima">stima</span>` : fd ? sourceBadge(fd) : ""; })()}</div><div class="muted small">${m.auto ? "Inserito in automatico, eliminalo se non l'hai mangiato. " : ""}${SLOT_NAMES[m.slot] ? SLOT_NAMES[m.slot] + ", " : ""}${m.g ? (m.gEst ? "circa " : "") + r0(m.g) + " g, " : ""}P ${r0(m.p)} C ${r0(m.c)} G ${r0(m.f)}</div><button class="link small-link" data-act="edit-entry" data-kind="meal" data-id="${m.id}">Modifica</button> <button class="link small-link" data-act="dup-entry" data-id="${m.id}">Duplica</button> <button class="link small-link" data-act="toggle-repeat" data-id="${m.id}">${S.dailyAuto.some((x) => x.name === m.name) ? "Si ripete ogni giorno, tocca per smettere" : "Ripeti ogni giorno"}</button></div><div class="row-r"><span>${r0(m.kcal)}</span><button class="x" data-act="del-meal" data-id="${m.id}" aria-label="Elimina">×</button></div></div>`).join("")}</div>${(view.foodsOpen && d.meals.length > 3) ? `<button class="pa" style="margin-top:6px;width:100%" data-act="mangiati-toggle">${view.mangiatiAperta ? T("Riduci", "Collapse") : T("Mostra tutto", "Show all")}</button>` : ""}
     ${d.meals.length ? "" : `<p class="muted small">${T("Ancora nulla. Aggiungi quello che mangi durante la giornata.", "Nothing yet. Add what you eat during the day.")}</p>`}`;
 
   return `
@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v549", "App version: v549")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v550", "App version: v550")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -2934,7 +2934,7 @@ function act(a, el) {
       rememberFood({ name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion });
       // quanti uguali: ogni pezzo e una voce separata (3 bicchieri = 3 voci da 130 g)
       const pz = Math.min(20, Math.max(1, Math.round(num1(val("#q-pz")) || 1)));
-      for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref });
+      for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
     case "custom-food": dlg().dataset.slot = "giorno"; return customFoodDialog();
@@ -4361,7 +4361,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v549";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v550";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
