@@ -479,3 +479,8 @@ h2.tasto-sezione .chev.su { transform: rotate(180deg); }
 /* Titoli di tutte le sezioni: stesso font, stessa dimensione, maiuscolo e grassetto, anche per le righe apribili */
 .sez-riga, h2, h2.tasto-sezione, h2.plan-h2 { font-size: 0.9rem !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; line-height: 1.2 !important; }
 .sez-riga { min-height: 46px; }
+
+/* Ogni sezione ha la stessa riga: titolo a sinistra, + a destra */
+.sez-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sez-wrap .sez-riga { flex: 1; margin: 0; }
+.sez-wrap .icon-plus { flex: 0 0 46px; width: 46px; min-width: 46px; height: 46px; min-height: 46px; padding: 0; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 1.4rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
