@@ -603,3 +603,6 @@ h2.tasto-sezione:focus-visible {
   white-space: nowrap;
   display: block;
 }
+
+/* Nessuna sfumatura in fondo alle liste (previsione compresa) */
+.lista-box:not(.aperta)::after { display: none !important; content: none !important; }
