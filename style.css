@@ -606,3 +606,10 @@ h2.tasto-sezione:focus-visible {
 
 /* Nessuna sfumatura in fondo alle liste (previsione compresa) */
 .lista-box:not(.aperta)::after { display: none !important; content: none !important; }
+
+/* La previsione non taglia più i pulsanti Blocca, Preferito, Non oggi in fondo alle righe */
+.lista-plan, .lista-plan:not(.aperta) {
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 6px;
+}
