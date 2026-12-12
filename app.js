@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v553", "App version: v553")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v554", "App version: v553")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1963,7 +1963,9 @@ function renderFoodList(q) {
     return;
   }
   if (!ql) {
-    $("#f-list").innerHTML = (recents.length ? `<div class="muted small">Usati di recente</div>${recents.map(foodItem).join("")}` : "") +
+    const prefs = [];
+    (S.favFoods || []).forEach((r) => r.split(" + ").forEach((pz) => { const h = favHitCached(pz); if (h && !prefs.some((x) => x.name === h.name)) prefs.push(h); }));
+    $("#f-list").innerHTML = (prefs.length ? `<div class="muted small">I miei cibi preferiti</div>${prefs.map(foodItem).join("")}` : "") + (recents.length ? `<div class="muted small">Usati di recente</div>${recents.map(foodItem).join("")}` : "") +
       `<div class="muted small">Categorie</div><div class="chips">${[...new Set(allFoods().map((f) => f.cat))].map((c) => `<button class="chip" data-act="food-cat" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
     return;
   }
@@ -4361,7 +4363,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v553";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v554";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
