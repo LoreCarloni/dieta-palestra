@@ -261,7 +261,7 @@ function targets(k) {
   // il target del medico e la base; nei giorni di recupero si toglie il taglio anche sopra il target del medico
   let kcal = med > 0 ? med : b.kcal;
   // nei giorni di recupero il target scende a 1250 kcal (o meno, se il taglio e maggiore)
-  if (plan) kcal = Math.min(Math.max(0, kcal - plan.cutKcal), 1250);
+  if (plan) kcal = med > 0 ? med : Math.min(Math.max(0, kcal - plan.cutKcal), 1250); // target confermato dal medico: niente taglio durante il recupero
   // recupero: l'eccesso di carboidrati del giorno prima toglie grammi di carboidrati da oggi, le calorie restano quelle del target
   // l'eccesso di carboidrati di ieri (cibi e bevande registrati) si calcola direttamente dai dati di ieri, senza bisogno di premere Rigenera
   const debito = debitoAccumulato(k);
@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v561", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v562", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4398,7 +4398,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v561";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v562";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
