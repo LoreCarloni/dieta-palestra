@@ -837,6 +837,7 @@ function renderToday() {
       <button class="macro-btn" data-act="macro" data-m="c"><span class="muted small">${T("Carboidrati", "Carbs")}</span><b>${r0(t.c)} ${T("di", "of")} ${tg.carbs} g</b>${bar(t.c, tg.carbs, "c")}</button>
       <button class="macro-btn" data-act="macro" data-m="f"><span class="muted small">${T("Grassi", "Fat")}</span><b>${r0(t.f)} ${T("di", "of")} ${tg.fat} g</b>${bar(t.f, tg.fat, "f")}</button>
     </div>
+    ${(() => { const kp = t.p * 4, kc = t.c * 4, kf = t.f * 9, tot = kp + kc + kf; if (!tot) return ""; const q = (x) => Math.round((x / tot) * 100); return `<p class="small muted">${T("Ripartizione reale di oggi", "Today real split")}: ${T("proteine", "protein")} ${q(kp)}% · ${T("carboidrati", "carbs")} ${q(kc)}% · ${T("grassi", "fat")} ${q(kf)}%</p>`; })()}
     ${plannedHtml(k, t, tg)}
   </section>
 
@@ -1298,7 +1299,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v562", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v563", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4398,7 +4399,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v562";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v563";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
