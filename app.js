@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v558", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v559", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4013,7 +4013,7 @@ function act(a, el) {
         const pc = (x) => Math.round((x / mk) * 100);
         const m = misure[k] || {};
         const peso = m.weight !== undefined && m.weight !== null ? m.weight : (S.days[k] && S.days[k].weight ? S.days[k].weight : "");
-        dati.push([k, Math.round(t.kcal), +t.p.toFixed(1), +t.c.toFixed(1), +t.f.toFixed(1), pc(t.p * 4), pc(t.c * 4), pc(t.f * 9), val(peso), val(m.waist), val(m.low), val(m.thigh), val(m.calf)]);
+        dati.push([k.split("-").reverse().join("/"), Math.round(t.kcal), +t.p.toFixed(1), +t.c.toFixed(1), +t.f.toFixed(1), pc(t.p * 4), pc(t.c * 4), pc(t.f * 9), val(peso), val(m.waist), val(m.low), val(m.thigh), val(m.calf)]);
       });
       const somma = (i) => dati.reduce((x, r) => x + (+r[i] || 0), 0);
       const n = dati.length || 1;
@@ -4387,7 +4387,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v558";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v559";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
