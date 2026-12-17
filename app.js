@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v559", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v560", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4019,7 +4019,7 @@ function act(a, el) {
       const n = dati.length || 1;
       const cella = (v) => "<td>" + String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</td>";
       const riga = (arr, tag) => "<tr>" + arr.map((v) => (tag === "th" ? "<th>" + v + "</th>" : cella(v))).join("") + "</tr>";
-      const corpo = [riga(intest, "th"), ...dati.map((r) => riga(r, "td")), riga(["TOTALE GIORNI", dati.length], "td"), riga(["SOMMA", Math.round(somma(1)), +somma(2).toFixed(1), +somma(3).toFixed(1), +somma(4).toFixed(1)], "td"), riga(["MEDIA GIORNALIERA", Math.round(somma(1) / n), +(somma(2) / n).toFixed(1), +(somma(3) / n).toFixed(1), +(somma(4) / n).toFixed(1)], "td")].join("");
+      const corpo = [riga(intest, "th"), ...dati.map((r) => riga(r, "td")), riga(["TOTALE GIORNI", dati.length], "td"), riga(["SOMMA", Math.round(somma(1)), +somma(2).toFixed(1), +somma(3).toFixed(1), +somma(4).toFixed(1)], "td"), riga(["MEDIA GIORNALIERA", Math.round(somma(1) / n), +(somma(2) / n).toFixed(1), +(somma(3) / n).toFixed(1), +(somma(4) / n).toFixed(1), "", "", ""], "td"), riga(["MEDIA PERCENTUALE", "", "", "", "", Math.round((somma(2) * 4 / (somma(2) * 4 + somma(3) * 4 + somma(4) * 9 || 1)) * 100), Math.round((somma(3) * 4 / (somma(2) * 4 + somma(3) * 4 + somma(4) * 9 || 1)) * 100), Math.round((somma(4) * 9 / (somma(2) * 4 + somma(3) * 4 + somma(4) * 9 || 1)) * 100)], "td")].join("");
       const html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">' + corpo + "</table></body></html>";
       return download("report-dieta-" + todayKey() + ".xls", html, "application/vnd.ms-excel");
     }
@@ -4387,7 +4387,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v559";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v560";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
