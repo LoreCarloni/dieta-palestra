@@ -1299,7 +1299,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v565", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v566", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1503,6 +1503,7 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
         const h = trovati.find((y) => y.pz === pz);
         if (/whey|polvere/i.test(pz)) return 15;
         if (/olio/i.test(pz)) return 10; // un cucchiaio, non un flacone
+        if (/yogurt/i.test(pz)) return 150; // lo yogurt è sempre una confezione da 150 g
         if (h && h.hit.portion > 0) return Math.min(200, h.hit.portion);
         return 100;
       };
@@ -4399,7 +4400,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v565";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v566";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
