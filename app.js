@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v554", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v555", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -1354,6 +1354,7 @@ function renderProfile(first) {
     <p class="muted small">I dati sono salvati solo in questo browser. Fai un backup ogni tanto.</p>
     <div class="btns">
       <button class="btn" data-act="export">${T("Esporta backup", "Export backup")}</button>
+      <button class="btn ghost" data-act="export-macro">${T("Esporta giorni (CSV)", "Export days (CSV)")}</button>
       <label class="btn ghost">${T("Importa backup", "Import backup")}<input type="file" accept="application/json" id="import" hidden></label>
       <button class="btn danger" data-act="reset">${T("Cancella tutto", "Delete everything")}</button>
     </div>
@@ -3999,6 +4000,17 @@ function act(a, el) {
       return;
     }
     case "ics": return download("promemoria-dieta.ics", buildIcs(), "text/calendar");
+    case "export-macro": {
+      const righe = ["data;kcal;proteine_g;carboidrati_g;grassi_g;perc_proteine;perc_carboidrati;perc_grassi"];
+      Object.keys(S.days || {}).sort().forEach((k) => {
+        const t = totals(k);
+        if (!t.kcal) return;
+        const mk = t.p * 4 + t.c * 4 + t.f * 9 || 1;
+        const pc = (x) => Math.round((x / mk) * 100);
+        righe.push([k, Math.round(t.kcal), t.p.toFixed(1), t.c.toFixed(1), t.f.toFixed(1), pc(t.p * 4), pc(t.c * 4), pc(t.f * 9)].join(";"));
+      });
+      return download(`giorni-macro-${todayKey()}.csv`, righe.join("\n"), "text/csv");
+    }
     case "export": S.lastExport = new Date().toISOString(); save(); return download(`backup-dieta-${todayKey()}.json`, JSON.stringify(S, null, 2), "application/json");
     case "reset":
       if (confirm("Cancellare tutti i dati? Operazione irreversibile.") && confirm("Sei sicuro?")) { S = defaultState(); save(); }
@@ -4363,7 +4375,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v554";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v555";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
