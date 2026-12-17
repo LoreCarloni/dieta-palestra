@@ -1298,7 +1298,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
-  <p class="muted small" style="text-align:center">${T("Versione dell'app: v557", "App version: v554")}</p>
+  <p class="muted small" style="text-align:center">${T("Versione dell'app: v558", "App version: v554")}</p>
   ${avvisoBackup()}
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
@@ -4005,7 +4005,7 @@ function act(a, el) {
       (S.measures || []).forEach((m) => { misure[m.date] = m; });
       const chiavi = [...new Set([...Object.keys(S.days || {}).filter((k) => totals(k).kcal > 0), ...Object.keys(misure)])].sort();
       const val = (x) => (x === null || x === undefined || x === "" ? "" : x);
-      const righe = ["data;kcal;proteine_g;carboidrati_g;grassi_g;perc_proteine;perc_carboidrati;perc_grassi;peso_kg;vita_ombelico_cm;vita_bassa_cm;coscia_cm;polpaccio_cm"];
+      const intest = ["Data", "Kcal", "Proteine (g)", "Carboidrati (g)", "Grassi (g)", "% proteine", "% carboidrati", "% grassi", "Peso (kg)", "Vita ombelico (cm)", "Vita bassa (cm)", "Coscia (cm)", "Polpaccio (cm)"];
       const dati = [];
       chiavi.forEach((k) => {
         const t = totals(k);
@@ -4013,17 +4013,15 @@ function act(a, el) {
         const pc = (x) => Math.round((x / mk) * 100);
         const m = misure[k] || {};
         const peso = m.weight !== undefined && m.weight !== null ? m.weight : (S.days[k] && S.days[k].weight ? S.days[k].weight : "");
-        const riga = [k, Math.round(t.kcal), t.p.toFixed(1), t.c.toFixed(1), t.f.toFixed(1), pc(t.p * 4), pc(t.c * 4), pc(t.f * 9), val(peso), val(m.waist), val(m.low), val(m.thigh), val(m.calf)];
-        dati.push(riga);
-        righe.push(riga.join(";"));
+        dati.push([k, Math.round(t.kcal), +t.p.toFixed(1), +t.c.toFixed(1), +t.f.toFixed(1), pc(t.p * 4), pc(t.c * 4), pc(t.f * 9), val(peso), val(m.waist), val(m.low), val(m.thigh), val(m.calf)]);
       });
       const somma = (i) => dati.reduce((x, r) => x + (+r[i] || 0), 0);
       const n = dati.length || 1;
-      righe.push("");
-      righe.push(["TOTALE_GIORNI", dati.length].join(";"));
-      righe.push(["SOMMA_KCAL", Math.round(somma(1)), somma(2).toFixed(1), somma(3).toFixed(1), somma(4).toFixed(1)].join(";"));
-      righe.push(["MEDIA_GIORNALIERA", Math.round(somma(1) / n), (somma(2) / n).toFixed(1), (somma(3) / n).toFixed(1), (somma(4) / n).toFixed(1)].join(";"));
-      return download(`report-dieta-${todayKey()}.csv`, righe.join("\n"), "text/csv");
+      const cella = (v) => "<td>" + String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</td>";
+      const riga = (arr, tag) => "<tr>" + arr.map((v) => (tag === "th" ? "<th>" + v + "</th>" : cella(v))).join("") + "</tr>";
+      const corpo = [riga(intest, "th"), ...dati.map((r) => riga(r, "td")), riga(["TOTALE GIORNI", dati.length], "td"), riga(["SOMMA", Math.round(somma(1)), +somma(2).toFixed(1), +somma(3).toFixed(1), +somma(4).toFixed(1)], "td"), riga(["MEDIA GIORNALIERA", Math.round(somma(1) / n), +(somma(2) / n).toFixed(1), +(somma(3) / n).toFixed(1), +(somma(4) / n).toFixed(1)], "td")].join("");
+      const html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">' + corpo + "</table></body></html>";
+      return download("report-dieta-" + todayKey() + ".xls", html, "application/vnd.ms-excel");
     }
     case "export": S.lastExport = new Date().toISOString(); save(); return download(`backup-dieta-${todayKey()}.json`, JSON.stringify(S, null, 2), "application/json");
     case "reset":
@@ -4389,7 +4387,7 @@ try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
 // aggiornamento automatico: se sul sito c e una versione piu nuova di quella in esecuzione, la pagina si ricarica una volta sola
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v557";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v558";
 (async () => {
   try {
     const r = await fetch("sw.js", { cache: "no-store" });
