@@ -1,0 +1,18 @@
+rules_version = '2';
+// Regole permanenti per il database Firestore dell'app (progetto app-dieta-74214).
+// Da incollare in Firebase Console > Firestore Database > Regole, poi Pubblica.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Lista condivisa dei cibi scansionati: tutti possono leggere,
+    // scrivere solo voci con almeno barcode, nome e kcal; nessuna cancellazione.
+    match /alimenti_scansionati/{barcode} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['barcode', 'name', 'kcal']);
+      allow delete: if false;
+    }
+    // Tutto il resto: chiuso.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
