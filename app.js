@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v567";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v568";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -258,7 +258,7 @@ function targets(k) {
   const plan = planFor(k);
   // In deficit le proteine restano a 2 g per chilo; nei giorni di recupero salgono a 2,36 g per chilo, circa 150 g al peso attuale, per proteggere il muscolo.
   const refW = Math.min(b.w, (S.profile.goalWeight || b.w) + 10);
-  const protein = Math.round((plan ? 2.36 : 2.0) * refW);
+  const protein = Math.round((plan ? 1.5 : 2.0) * refW); // 1,5 g per chilo indicati dal medico (riportati a voce dal paziente)
   const med = medicalKcal();
   // il target confermato dal medico vale sempre, anche nei giorni normali
   // il target del medico e la base; nei giorni di recupero si toglie il taglio anche sopra il target del medico
@@ -276,6 +276,9 @@ function targets(k) {
   const minimoCarb = Math.min(75, carbsBase);
   // il recupero si distribuisce su 7 giorni: ogni giorno si toglie un settimo dell'eccesso accumulato
   const carbs = Math.max(minimoCarb, carbsBase - Math.round(debito / 7));
+  // macro scritti dal medico (se inseriti dall'utente): valgono al posto di quelli calcolati
+  const mm = S.macroMed;
+  if (med > 0 && mm && mm.p > 0 && mm.c > 0 && mm.f > 0) return { ...b, kcal, protein: mm.p, carbs: mm.c, fat: mm.f, plan: planOut };
   return { ...b, kcal, protein, fat, carbs, plan: planOut };
 }
 
@@ -1301,6 +1304,7 @@ function renderProfile(first) {
   const opt = (v, cur, label) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${label}</option>`;
   const tg = S.profile ? targets(todayKey()) : null;
   return `
+  <button class="btn ghost wide" style="margin-bottom:8px" data-act="med-macro">${T("Macro del medico", "Doctor macros")}: ${S.macroMed && S.macroMed.p ? `${S.macroMed.p} g P, ${S.macroMed.c} g C, ${S.macroMed.f} g G` : T("calcolati dall'app", "calculated by the app")}</button>
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   <p class="muted small" style="text-align:center">${T("Versione dell'app: " + VERSIONE_VISIBILE, "App version: " + VERSIONE_VISIBILE)}</p>
   ${avvisoBackup()}
@@ -3549,6 +3553,19 @@ function act(a, el) {
       break;
     }
     case "plan-toggle": view.planOpen = view.planOpen === false; if (view.planOpen) view.listaAperta = true; setTimeout(() => { const b = document.querySelector("[data-act=\"plan-toggle\"]"); if (b) b.scrollIntoView({ block: "center" }); }, 120); break;
+    case "med-macro": {
+      // macro confermati dal medico: li scrive l'utente, il codice non li decide
+      const cur = S.macroMed || {};
+      const pv = prompt("Proteine confermate dal medico (grammi al giorno), vuoto per annullare:", String(cur.p || ""));
+      const cv = prompt("Carboidrati confermati dal medico (grammi al giorno):", String(cur.c || ""));
+      const fv = prompt("Grassi confermati dal medico (grammi al giorno):", String(cur.f || ""));
+      const p = parseInt(String(pv || "").replace(/[^0-9]/g, ""), 10);
+      const c = parseInt(String(cv || "").replace(/[^0-9]/g, ""), 10);
+      const f = parseInt(String(fv || "").replace(/[^0-9]/g, ""), 10);
+      if (!(p > 0 && c > 0 && f > 0)) { S.macroMed = null; save(); toast("Macro medico annullati: si usano i calcoli dell'app"); break; }
+      S.macroMed = { p, c, f };
+      save(); toast(`Macro medico: ${p} g proteine, ${c} g carboidrati, ${f} g grassi`); break;
+    }
     case "med-kcal": {
       // target calorie confermato dal medico: lo scrive l'utente, il codice non lo decide
       const v = prompt("Target calorie confermato dal medico (kcal):", String(medicalKcal() || ""));
