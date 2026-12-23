@@ -616,3 +616,8 @@ h2.tasto-sezione:focus-visible {
 
 /* Riga della ripartizione impostata sotto i macro della home */
 .split-impostata { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; margin: 8px 0 4px; padding: 8px 12px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; }
+
+/* Si leggono prima i cibi: nomi in grassetto, tasti delle righe in peso normale */
+.row .tap > div:first-child, .plan-item .plan-name, .fav-section .fav-row .fav-food { font-weight: 800; font-size: 1.05rem; color: var(--text); }
+.pa, .row .link.small-link { font-weight: 400; }
+.row .tap > div:first-child .mark { font-weight: 400; }
