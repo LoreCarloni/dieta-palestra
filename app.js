@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v580";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v581";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -112,7 +112,22 @@ function tieniUnPreferito(righe) {
     return true;
   });
 }
+// i nomi dei cibi non contengono i grammi: la quantita sta nel suo campo
+const GRAMMI_NEL_NOME = /[,\s]*\(?\b(\d{2,4})\s*(?:grammi|gr|g)\b(?!\s*di\b)(?:\s+a\s+secco)?\)?/i;
+function pulisciNomi() {
+  const nuovi = new Map();
+  const pulito = (n) => { const m = String(n || "").match(GRAMMI_NEL_NOME); if (!m) return null; const t = String(n).replace(GRAMMI_NEL_NOME, "").trim(); if (!t) return null; nuovi.set(String(n), t); return { nome: t, g: +m[1] }; };
+  (S.customFoods || []).forEach((f) => { const x = pulito(f.name); if (x) { f.name = x.nome; f.portion = x.g; } });
+  Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => { const x = pulito(m.name); if (x) { m.name = x.nome; if (!m.g) m.g = x.g; if (m.ref && m.ref.name) m.ref.name = x.nome; } }));
+  (S.favFoods || []).forEach((r) => r.split(" + ").forEach((pz) => pulito(pz)));
+  if (!nuovi.size) return;
+  // le stesse voci scritte nella previsione e nei preferiti prendono il nome pulito
+  const cambia = (testo) => [...nuovi].reduce((t, [a, b]) => t.split(a).join(b), String(testo));
+  if (S.favFoods) S.favFoods = S.favFoods.map(cambia);
+  Object.values(S.plansByDay || {}).forEach((d) => { if (d.p) d.p = cambia(d.p); if (d.b) d.b = cambia(d.b); });
+}
 function save() {
+  try { pulisciNomi(); } catch (e) {}
   // le uova si contano a pezzi da 60 g: una riga di uova con grammi diversi viene riportata al pezzo intero (minimo 60 g)
   if (S.plannedDinner) S.plannedDinner = S.plannedDinner.split("\n").map((l) => {
     if (!/^uov/i.test(l.trim())) return l;
@@ -4545,6 +4560,7 @@ try {
 try {
   if (!S.notaAlbume) { S.noteDietologo = [...(S.noteDietologo || []), "L'albume cotto non mi piace: posso prenderlo pastorizzato senza cuocerlo, o con cosa lo sostituisco?"]; S.notaAlbume = true; save(); }
 } catch (e) { segnalaErrore("nota", e); }
+try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
