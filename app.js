@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v593";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v594";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -245,9 +245,9 @@ function planFor(k) {
 function consiglioGiornata(k, t, tg) {
   if (k !== todayKey()) return null;
   const righe = vistaPrevisione().split("\n").filter((x) => x.trim());
-  const val = (l) => parseDiary(l.replace(/,?\s*bloccato\b/ig, "")).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: 0, p: 0 });
+  const val = (l) => parseDiary(l.replace(/,?\s*bloccato\b/ig, "")).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 });
   const v = righe.map(val);
-  const base = v.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: t.kcal, p: t.p });
+  const base = v.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: t.kcal, p: t.p, c: t.c, f: t.f });
   // si possono togliere solo le righe quasi senza proteine; la verdura resta
   const togli = righe.map((l, i) => i).filter((i) => v[i].p < 5 && v[i].kcal > 40 && !/insalata|verdura/i.test(righe[i])).slice(0, 6);
   const frutta = /banana|cach[iì]|kaki|mela|pera|arancia|kiwi|frutt/i;
@@ -255,23 +255,24 @@ function consiglioGiornata(k, t, tg) {
   const nomeRiga = (l) => norm(nomeBaseRiga(l.replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, ""))).trim();
   // cibi dello schema del medico: nome, grammi minimi e massimi, passo, preferenza (piu basso = prima)
   const aggiunte = [];
-  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 300, 50, 20], ["Pane integrale", 30, 80, 10, 0], ["Gallette di riso", 20, 40, 10, 5], ["Fiocchi d'avena", 20, 40, 10, 5], ["Banana", 80, 120, 20, 0], ["Olio di oliva", 5, 10, 5, 10], ["Parmigiano Reggiano", 10, 20, 5, 10]].forEach(([nome, min, max, passo, costo]) => {
+  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 300, 50, 20], ["Pane integrale", 30, 80, 10, 0], ["Gallette di riso", 20, 40, 10, 5], ["Fiocchi d'avena", 20, 40, 10, 5], ["Banana", 80, 120, 20, 0], ["Olio di oliva", 5, 15, 5, 3], ["Parmigiano Reggiano", 10, 20, 5, 10]].forEach(([nome, min, max, passo, costo]) => {
     if (rifiutato(nome) || escluso(nome, k) || (nome === "Banana" && fruttaGia)) return;
     // se il cibo e gia in previsione, il consiglio ne cambia i grammi invece di aggiungerne un altro
     const j = righe.findIndex((l) => nomeRiga(l) === norm(nome).trim() || (/^olio/i.test(nome) && /^olio/i.test(l)));
-    for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, costo, vecchia: j >= 0 ? righe[j] : null, kcal: x.kcal - (j >= 0 ? v[j].kcal : 0), p: x.p - (j >= 0 ? v[j].p : 0) }); }
+    for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, costo, vecchia: j >= 0 ? righe[j] : null, kcal: x.kcal - (j >= 0 ? v[j].kcal : 0), p: x.p - (j >= 0 ? v[j].p : 0), c: x.c - (j >= 0 ? v[j].c : 0), f: x.f - (j >= 0 ? v[j].f : 0) }); }
   });
   // calorie vicine al target (poco sopra pesa piu che poco sotto) e proteine raggiunte
-  const voto = (kc, pr) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : tg.kcal - kc) + Math.max(0, tg.protein - 1 - pr) * 12;
+  const voto = (kc, pr, gr, cb) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : tg.kcal - kc) + Math.max(0, tg.protein - 1 - pr) * 12 + Math.abs(tg.fat - gr) * 4 + Math.abs(tg.carbs - cb);
   let best = null;
   for (let m = 0; m < 1 << togli.length; m++) {
     const via = togli.filter((_, j) => m & (1 << j));
     const tolte = via.map((i) => righe[i]);
-    const kc0 = base.kcal - via.reduce((q, i) => q + v[i].kcal, 0), pr0 = base.p - via.reduce((q, i) => q + v[i].p, 0);
+    const meno = (x) => base[x] - via.reduce((q, i) => q + v[i][x], 0);
+    const kc0 = meno("kcal"), pr0 = meno("p"), f0 = meno("f"), c0 = meno("c");
     const usabili = aggiunte.filter((a) => !a.vecchia || !tolte.includes(a.vecchia));
     const prova = (scelte) => {
       const kc = kc0 + scelte.reduce((q, a) => q + a.kcal, 0), pr = pr0 + scelte.reduce((q, a) => q + a.p, 0);
-      const punti = voto(kc, pr) + via.length * 8 + scelte.reduce((q, a) => q + 8 + a.costo, 0);
+      const punti = voto(kc, pr, f0 + scelte.reduce((q, a) => q + a.f, 0), c0 + scelte.reduce((q, a) => q + a.c, 0)) + via.length * 8 + scelte.reduce((q, a) => q + 8 + a.costo, 0);
       if (!best || punti < best.punti) best = { punti, via: tolte, add: scelte, kcal: kc, p: pr };
     };
     prova([]);
