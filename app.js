@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v590";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v591";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2781,13 +2781,22 @@ async function lookupBarcode(raw) {
 function foodCat(c) {
   $("#f-list").innerHTML = allFoods().filter((f) => f.cat === c).map(foodItem).join("");
 }
+// i grammi che usi tu: l'ultima volta che hai mangiato quel cibo
+function grammiSoliti(nome) {
+  const n = norm(nome).trim();
+  for (const k of Object.keys(S.days || {}).sort().reverse()) {
+    const m = [...(S.days[k].meals || [])].reverse().find((x) => x.g > 0 && norm(x.name).trim() === n);
+    if (m) return Math.round(m.g / (m.pezzi || 1));
+  }
+  return null;
+}
 function qtyDialog(f, slot) {
   openDialog(`
     <h3>${esc(f.name)}</h3>
     <p class="muted small">Per 100 g: ${r0(f.kcal)} kcal, proteine ${f.p} g, carboidrati ${f.c} g, grassi ${f.f} g</p>
     <p class="muted small">${isVerified(f) ? `Verificato. Fonte: ${esc(f.src)}.` : `Stima non verificata${f.src ? ` (${esc(f.src)})` : ""}. Se hai l'etichetta del prodotto, usala per correggere i valori.`}</p>
     ${f.piece ? `<div class="field"><label for="q-n">Pezzi (da ${f.piece} g)</label><input id="q-n" type="text" inputmode="decimal" value="1"></div>` : ""}
-    <div class="field"><label>${f.parts ? "Quanto ne mangi adesso (grammi del piatto)" : "Quantità in grammi"}</label><input id="q-g" type="text" inputmode="decimal"value="${f.piece || f.portion || (f.parts ? Math.round(f.parts.reduce((a, x) => a + (+x.g || 0), 0)) : 100) || 100}"${f.piece ? "" : ""}></div>
+    <div class="field"><label>${f.parts ? "Quanto ne mangi adesso (grammi del piatto)" : "Quantità in grammi"}</label><input id="q-g" type="text" inputmode="decimal"value="${f.piece || (!f.parts && grammiSoliti(f.name)) || f.portion || (f.parts ? Math.round(f.parts.reduce((a, x) => a + (+x.g || 0), 0)) : 100) || 100}"${f.piece ? "" : ""}></div>
     <div class="field"><label for="q-pz">Quanti ne mangi uguali (es. 3 bicchieri)</label><input id="q-pz" type="text" inputmode="numeric" value="1"></div>
     <div id="q-prev" class="preview"></div>
     ${pastoField("q-pasto", slotFor(slot, f.name))}
@@ -3174,7 +3183,7 @@ function act(a, el) {
       // solo cibi del database, con i valori: il nome deve coincidere, altrimenti si sceglie dall'elenco
       if (!trovati.length || trovati.some((x) => !x.hit)) return toast("Scegli un cibo dall'elenco di ricerca, senza scrivere il nome a mano");
       const righe = trovati.map((x) => {
-        const g = x.g ? Number(String(x.g).replace(",", ".")) : (/whey|polvere/i.test(x.nome) ? 15 : /olio/i.test(x.nome) ? 10 : (grammiNelNome(x.hit.name) || (x.hit.portion > 0 ? Math.min(200, x.hit.portion) : 100)));
+        const g = x.g ? Number(String(x.g).replace(",", ".")) : (/whey|polvere/i.test(x.nome) ? 15 : /olio/i.test(x.nome) ? 10 : (grammiSoliti(x.hit.name) || grammiNelNome(x.hit.name) || (x.hit.portion > 0 ? Math.min(200, x.hit.portion) : 100)));
         return `${x.hit.name}, ${g} g`;
       });
       const primo = righe[0].replace(/^(.+?), (\d+ g)$/, `$1 (${pasto}), $2`);
@@ -4618,6 +4627,18 @@ try {
 try {
   if (!S.notaAlbume) { S.noteDietologo = [...(S.noteDietologo || []), "L'albume cotto non mi piace: posso prenderlo pastorizzato senza cuocerlo, o con cosa lo sostituisco?"]; S.notaAlbume = true; save(); }
 } catch (e) { segnalaErrore("nota", e); }
+try {
+  // orata di oggi rimessa ai grammi indicati da te (193), e proposta cosi le prossime volte
+  if (!S.orata193) {
+    const k0 = todayKey();
+    if (k0 === "2026-12-23") {
+      (day(k0).meals || []).forEach((m) => { if (/orata impanata/i.test(m.name) && m.g === 100) { const r = 1.93; m.g = 193; m.kcal *= r; m.p *= r; m.c *= r; m.f *= r; } });
+      if (S.plannedDinner) S.plannedDinner = S.plannedDinner.replace(/^(Orata impanata[^\n]*?, )100 g/im, "$1193 g");
+    }
+    (S.customFoods || []).forEach((f) => { if (/^orata impanata/i.test(f.name)) f.portion = 193; });
+    S.orata193 = true; save();
+  }
+} catch (e) { segnalaErrore("orata193", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
