@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v568";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v569";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2422,6 +2422,22 @@ function grabMacro(line, key) {
   return before ? num1(before[1]) : null;
 }
 const NEWLINES = new RegExp("[\\r\\n" + String.fromCharCode(8232, 8233) + "]+");
+// un cibo che non e nel database ma che hai gia mangiato (per esempio "Orata impanata, 200 grammi"): valori presi dal diario, in proporzione ai grammi
+function valoriDalDiario(riga, grammi) {
+  const base = (x) => norm(String(x).split(/[,:(]/)[0]).trim();
+  const nome = base(riga);
+  if (!nome || !(grammi > 0)) return null;
+  for (const k of Object.keys(S.days || {}).sort().reverse()) {
+    for (const m of (S.days[k].meals || [])) {
+      if (!(m.kcal > 0) || base(m.name) !== nome) continue;
+      const gm = m.g || Number((String(m.name).match(/(\d+)\s*(?:grammi|gr|g)\b/i) || [])[1]) || 0;
+      if (!(gm > 0)) continue;
+      const r = grammi / gm;
+      return { name: String(m.name).split(/[,:(]/)[0].trim(), kcal: m.kcal * r, p: (m.p || 0) * r, c: (m.c || 0) * r, f: (m.f || 0) * r, g: grammi, hasMacro: { p: true, c: true, f: true } };
+    }
+  }
+  return null;
+}
 function parseDiary(text) {
   const items = [];
   const clean = text.replace(new RegExp("[" + String.fromCharCode(8216, 8217) + "]", "g"), "'");
@@ -2457,6 +2473,10 @@ function parseDiary(text) {
       const r = dbG / 100;
       items.push({ name: dbHit.name, kcal: dbHit.kcal * r, p: dbHit.p * r, c: dbHit.c * r, f: dbHit.f * r, g: dbG, hasMacro: { p: true, c: true, f: true } });
       return;
+    }
+    if (!k && gramLine) {
+      const h = valoriDalDiario(line, num1(gramLine[1]));
+      if (h) { items.push(h); return; }
     }
     if (!k) {
       // riga di sola descrizione dei macro: appartiene all'alimento precedente
