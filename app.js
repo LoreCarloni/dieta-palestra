@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v569";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v570";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2438,6 +2438,8 @@ function valoriDalDiario(riga, grammi) {
   }
   return null;
 }
+// "Orata impanata, 200 grammi": i grammi sono gia scritti nel nome, la previsione parte da quelli e non da 100
+const grammiNelNome = (nome) => Number((String(nome).match(/(\d+)\s*grammi\b/i) || [])[1]) || 0;
 function parseDiary(text) {
   const items = [];
   const clean = text.replace(new RegExp("[" + String.fromCharCode(8216, 8217) + "]", "g"), "'");
@@ -3057,7 +3059,7 @@ function act(a, el) {
       // solo cibi del database, con i valori: il nome deve coincidere, altrimenti si sceglie dall'elenco
       if (!trovati.length || trovati.some((x) => !x.hit)) return toast("Scegli un cibo dall'elenco di ricerca, senza scrivere il nome a mano");
       const righe = trovati.map((x) => {
-        const g = x.g ? Number(String(x.g).replace(",", ".")) : (/whey|polvere/i.test(x.nome) ? 15 : /olio/i.test(x.nome) ? 10 : (x.hit.portion > 0 ? Math.min(200, x.hit.portion) : 100));
+        const g = x.g ? Number(String(x.g).replace(",", ".")) : (/whey|polvere/i.test(x.nome) ? 15 : /olio/i.test(x.nome) ? 10 : (grammiNelNome(x.hit.name) || (x.hit.portion > 0 ? Math.min(200, x.hit.portion) : 100)));
         return `${x.hit.name}, ${g} g`;
       });
       const primo = righe[0].replace(/^(.+?), (\d+ g)$/, `$1 (${pasto}), $2`);
@@ -3098,7 +3100,7 @@ function act(a, el) {
       }
       const pasto = pastoDiPreferito(norm(pezzi[0]));
       const righe = trovati.map((x) => {
-        let g = (S.favGrams || {})[x.pz] || ((/whey|polvere/i.test(x.pz) || /whey|polvere/i.test(x.hit.name)) ? 15 : gramiAutomatici(x.hit));
+        let g = (S.favGrams || {})[x.pz] || ((/whey|polvere/i.test(x.pz) || /whey|polvere/i.test(x.hit.name)) ? 15 : (grammiNelNome(x.hit.name) || gramiAutomatici(x.hit)));
         // carne e pesce: da 100 a 150 g
         if (/pollo|tacchino|cotolett|fesa|petto|manzo|tonno|merluzzo|nasello|pesce/i.test(x.pz)) g = Math.min(150, Math.max(100, g));
         return `${x.hit.name}, ${g} g`;
