@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v578";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v579";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1462,7 +1462,7 @@ function pianoDalMedico(blockedText, planText, k) {
   const out = [];
   // grammi interi a decine che stanno nelle calorie rimaste; sotto il minimo non si propone
   const metti = (nome, pasto, maxG, minG) => {
-    if (rifiutato(nome)) return;
+    if (rifiutato(nome) || escluso(nome, k)) return; // escluso con X o Non oggi: non si ripropone
     const uno = parseDiary(`${nome}, 100 g`)[0];
     if (!uno || !(uno.kcal > 0)) return;
     const g = Math.min(maxG, Math.floor((kc / uno.kcal) * 10) * 10);
@@ -1480,7 +1480,8 @@ function pianoDalMedico(blockedText, planText, k) {
   if (pr >= 8 && !haGia(/albume/i)) metti("Albume", "spuntino", 200, 80);
   // al posto di un cibo rifiutato si propone un'altra proteina dello schema
   if (pr >= 8 && rifiutato("Albume") && !haGia(/yogurt/i)) metti("Yogurt greco 0%", "spuntino", 200, 100);
-  if (cb >= 10 && !haGia(/banana/i)) metti("Banana", "spuntino", 80, 40);
+  const frutta = /banana|cach[iì]|kaki|mela|pera|arancia|kiwi|frutt/i;
+  if (cb >= 10 && !haGia(frutta) && !meals.some((m) => frutta.test(m.name))) metti("Banana", "spuntino", 80, 40);
   return out.join("\n");
 }
 function autoPlan(blockedText = "", planText = "", k = todayKey()) {
