@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v596";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v597";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -262,7 +262,7 @@ function consiglioGiornata(k, t, tg) {
     for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, costo, vecchia: j >= 0 ? righe[j] : null, kcal: x.kcal - (j >= 0 ? v[j].kcal : 0), p: x.p - (j >= 0 ? v[j].p : 0), c: x.c - (j >= 0 ? v[j].c : 0), f: x.f - (j >= 0 ? v[j].f : 0) }); }
   });
   // calorie vicine al target (poco sopra pesa piu che poco sotto) e proteine raggiunte
-  const voto = (kc, pr, gr, cb) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : tg.kcal - kc) + Math.max(0, tg.protein - 1 - pr) * 12 + Math.abs(tg.fat - gr) * 4 + Math.abs(tg.carbs - cb);
+  const voto = (kc, pr, gr, cb) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : tg.kcal - kc) + Math.max(0, tg.protein - 1 - pr) * 12 + Math.abs(tg.fat - gr) * 4 + (cb > tg.carbs ? (cb - tg.carbs) * 8 : tg.carbs - cb);
   let best = null;
   for (let m = 0; m < 1 << togli.length; m++) {
     const via = togli.filter((_, j) => m & (1 << j));
@@ -276,7 +276,10 @@ function consiglioGiornata(k, t, tg) {
       if (!best || punti < best.punti) best = { punti, via: tolte, add: scelte, kcal: kc, p: pr };
     };
     prova([]);
-    usabili.forEach((a, x) => { prova([a]); for (let y = x + 1; y < usabili.length; y++) if (usabili[y].nome !== a.nome) prova([a, usabili[y]]); });
+    // mai cibi che portano i carboidrati oltre il target
+    const sta = (scelte) => { const piu = scelte.reduce((q, a) => q + a.c, 0); return piu <= 0 || c0 + piu <= tg.carbs; };
+    const provaSeSta = (scelte) => { if (sta(scelte)) prova(scelte); };
+    usabili.forEach((a, x) => { provaSeSta([a]); for (let y = x + 1; y < usabili.length; y++) if (usabili[y].nome !== a.nome) provaSeSta([a, usabili[y]]); });
   }
   return best && (best.add.length || best.via.length) ? best : null;
 }
