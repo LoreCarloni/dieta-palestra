@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v571";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v572";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -234,7 +234,7 @@ function plannedHtml(k, t, tg) {
   const dk = pd.reduce((a, x) => a + x.kcal, 0), dp = pd.reduce((a, x) => a + x.p, 0), dc = pd.reduce((a, x) => a + x.c, 0), df = pd.reduce((a, x) => a + x.f, 0);
   const left = Math.round(tg.kcal - t.kcal - dk);
   const m = (cls, lbl, v, target) => `<div class="macro-btn"><span class="muted small">${lbl}</span><b>${r0(v)} ${T("di", "of")} ${r0(target)} g</b>${bar(v, target, cls)}</div>`;
-  return `<div class="plan-line"><div><b>${T("Con quanto previsto", "Planned total")}</b> · ${T("kcal rimanenti", "kcal left")} <b class="${left < 0 ? "bad" : "good"}">${left}</b></div>
+  return `<div class="plan-line"><div><b>${T("Con quanto previsto", "Planned total")}</b> · ${T("arrivi a", "you reach")} <b class="${left < 0 ? "bad" : "good"}">${Math.round(t.kcal + dk)} kcal</b> ${T("di", "of")} ${Math.round(tg.kcal)}</div>
     <div class="macros">${m("p", T("Proteine", "Protein"), t.p + dp, tg.protein)}${m("c", T("Carboidrati", "Carbs"), t.c + dc, tg.carbs)}${m("f", T("Grassi", "Fat"), t.f + df, tg.fat)}</div></div>`;
 }
 // target concordato con il medico, usato solo durante il recupero
