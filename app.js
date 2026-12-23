@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v574";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v575";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -828,21 +828,17 @@ function dietaCard(k) {
   if (S.dieta === false || k < todayKey() || S.days[k]?.closed) return "";
   const meals = day(k).meals || [];
   const fatto = (slot) => meals.some((m) => (m.slot && m.slot !== "giorno" ? m.slot : slotFor("giorno", m.name)) === slot);
-  const t = totals(k);
-  const tot = [t.kcal, t.p, t.c, t.f];
   const opz = (lista, sel) => lista.map((v, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${esc(v[0])}</option>`).join("");
   const blocchi = DIETA_PASTI.map(([slot, titolo]) => {
     if (fatto(slot)) return `<div class="plan-line"><div><b>${titolo}</b> · fatto</div></div>`;
     const x = dietaScelta(slot), breve = slot === "colazione" || slot === "spuntino";
     const righe = dietaRighe(slot);
-    righe.forEach((r) => { for (let i = 0; i < 4; i++) tot[i] += r[i + 1]; });
     const primo = `<div class="field"><select data-change="dieta" data-slot="${slot}" data-campo="a">${slot === "spuntino" ? `<option value="-1"${x.a < 0 ? " selected" : ""}>Nessuno</option>` : ""}${opz(breve ? DIETA_PROTEINE : DIETA_PIATTI, x.a)}</select></div>`;
     const secondo = x.a < 0 || (!breve && /^Pasta/.test(DIETA_PIATTI[x.a][0])) ? "" : `<div class="field"><select data-change="dieta" data-slot="${slot}" data-campo="b">${opz(breve ? DIETA_ABBINA : DIETA_CARBO, x.b)}</select></div>`;
     const kc = righe.reduce((a, r) => a + r[1], 0);
     return `<div class="plan-line"><div><b>${titolo}</b>${kc ? ` · ${r0(kc)} kcal` : ""}</div>${primo}${secondo}${righe.length ? `<button class="btn" data-act="dieta-mangiato" data-slot="${slot}">Mangiato</button>` : ""}</div>`;
   }).join("");
   return `<section class="card"><h2>La mia dieta</h2>
-    <p><b>A fine giornata arrivi a ${r0(tot[0])} kcal</b><br><span class="muted small">Proteine ${r0(tot[1])} g, carboidrati ${r0(tot[2])} g, grassi ${r0(tot[3])} g. Valori stimati.</span></p>
     ${blocchi}
     <p class="muted small">Verdura libera. Olio al massimo 2 cucchiai al giorno. Acqua da 2 a 2,5 litri.</p></section>`;
 }
