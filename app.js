@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v581";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v582";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -241,6 +241,40 @@ function planFor(k) {
   if (cutKcal <= 0) return null;
   return { startKey, endKey, span, dayNo: diffDays(startKey, k) + 1, daysLeft: diffDays(k, endKey) + 1, cutKcal, count: sgarri.length };
 }
+// cosa togliere e cosa aggiungere per chiudere la giornata vicino a calorie e proteine
+function consiglioGiornata(k, t, tg) {
+  if (k !== todayKey()) return null;
+  const righe = vistaPrevisione().split("\n").filter((x) => x.trim());
+  const val = (l) => parseDiary(l.replace(/,?\s*bloccato\b/ig, "")).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: 0, p: 0 });
+  const v = righe.map(val);
+  const base = v.reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p }), { kcal: t.kcal, p: t.p });
+  // si possono togliere solo le righe quasi senza proteine; la verdura resta
+  const togli = righe.map((l, i) => i).filter((i) => v[i].p < 5 && v[i].kcal > 40 && !/insalata|verdura/i.test(righe[i])).slice(0, 6);
+  const aggiunte = [null];
+  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 200, 50, 20]].forEach(([nome, min, max, passo, costo]) => {
+    if (rifiutato(nome) || escluso(nome, k)) return;
+    for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, kcal: x.kcal, p: x.p, costo }); }
+  });
+  const voto = (kc, pr) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : (tg.kcal - kc) * 0.5) + Math.max(0, tg.protein - 5 - pr) * 8;
+  let best = null;
+  for (let m = 0; m < 1 << togli.length; m++) {
+    const via = togli.filter((_, j) => m & (1 << j));
+    aggiunte.forEach((a) => {
+      const kc = base.kcal - via.reduce((q, i) => q + v[i].kcal, 0) + (a ? a.kcal : 0);
+      const pr = base.p - via.reduce((q, i) => q + v[i].p, 0) + (a ? a.p : 0);
+      const punti = voto(kc, pr) + via.length * 5 + (a ? 5 + a.costo : 0);
+      if (!best || punti < best.punti) best = { punti, via: via.map((i) => righe[i]), a, kcal: kc, p: pr };
+    });
+  }
+  return best && (best.a || best.via.length) ? best : null;
+}
+function consiglioHtml(k, t, tg) {
+  const c = consiglioGiornata(k, t, tg);
+  if (!c) return "";
+  const nome = (l) => esc(nomeBaseRiga(l));
+  const passi = [c.via.length ? `${T("Togli", "Remove")} ${c.via.map(nome).join(", ")}` : "", c.a ? `${T("Aggiungi", "Add")} ${esc(c.a.nome)} ${c.a.g} g` : ""].filter(Boolean);
+  return `<div class="plan-line"><div><b>${T("Cosa fare", "What to do")}:</b> ${passi.join(". ")}.</div><div class="muted small">${T("Arrivi a", "You reach")} ${r0(c.kcal)} kcal, ${T("proteine", "protein")} ${r0(c.p)} g</div><button class="btn primary" data-act="consiglio-applica">${T("Applica", "Apply")}</button></div>`;
+}
 // macro della giornata contando anche la cena prevista
 function plannedHtml(k, t, tg) {
   if (k < todayKey() || S.days[k]?.closed) return "";
@@ -250,7 +284,7 @@ function plannedHtml(k, t, tg) {
   const left = Math.round(tg.kcal - t.kcal - dk);
   const m = (cls, lbl, v, target) => `<div class="macro-btn"><span class="muted small">${lbl}</span><b>${r0(v)} ${T("di", "of")} ${r0(target)} g</b>${bar(v, target, cls)}</div>`;
   return `<div class="plan-line"><div><b>${T("Con quanto previsto", "Planned total")}</b> · ${T("arrivi a", "you reach")} <b class="${left < 0 ? "bad" : "good"}">${Math.round(t.kcal + dk)} kcal</b> ${T("di", "of")} ${Math.round(tg.kcal)}</div>
-    <div class="macros">${m("p", T("Proteine", "Protein"), t.p + dp, tg.protein)}${m("c", T("Carboidrati", "Carbs"), t.c + dc, tg.carbs)}${m("f", T("Grassi", "Fat"), t.f + df, tg.fat)}</div></div>`;
+    <div class="macros">${m("p", T("Proteine", "Protein"), t.p + dp, tg.protein)}${m("c", T("Carboidrati", "Carbs"), t.c + dc, tg.carbs)}${m("f", T("Grassi", "Fat"), t.f + df, tg.fat)}</div></div>${consiglioHtml(k, t, tg)}`;
 }
 // target concordato con il medico, usato solo durante il recupero
 const medicalKcal = () => parseInt((((S.myPlan || []).find((x) => x.name === "Target kcal (medico)")) || {}).qty, 10) || 0;
@@ -3433,6 +3467,15 @@ function act(a, el) {
       S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => l !== line).join("\n");
       S.planManual = false;
       save(); toast(`${nome}: non lo propongo piu`); render(); break;
+    }
+    case "consiglio-applica": {
+      const c = consiglioGiornata(k, totals(k), targets(k));
+      if (!c) break;
+      let righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim() && !c.via.includes(x));
+      if (c.a) righe.push(`${c.a.nome} (spuntino), ${c.a.g} g, bloccato`);
+      // le righe restano bloccate cosi la previsione non le ricalcola
+      S.plannedDinner = righe.map((l) => (/bloccat/i.test(l) ? l : `${l}, bloccato`)).join("\n");
+      save(); toast("Previsione aggiornata"); break;
     }
     case "rifiuto-togli": {
       S.rifiuti = (S.rifiuti || []).filter((_, i) => i !== +el.dataset.i);
