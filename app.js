@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v591";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v592";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1290,7 +1290,8 @@ function gramiAutomatici(hit) {
   let g = 200;
   if (per[0] > 0) g = Math.min(g, Math.floor(Math.max(0, kLeft) / (per[0] / 100) / 10) * 10);
   if (per[2] > 0) g = Math.min(g, Math.floor(Math.max(0, cLeft) / (per[2] / 100) / 10) * 10);
-  if (!(g >= 10)) g = hit.portion > 0 ? Math.min(200, hit.portion) : 100;
+  // una porzione che ha senso: niente 20 g di albume solo perche restano poche calorie
+  if (!(g >= 10) || (/albume|yogurt|fiocchi|pesce|orata|pollo|tacchino|carne/i.test(hit.name) && g < 100)) g = grammiSoliti(hit.name) || (hit.portion > 0 ? Math.min(200, hit.portion) : 100);
   return g;
 }
 // alimento del database per un preferito: la pasta si pesa sempre da cruda
