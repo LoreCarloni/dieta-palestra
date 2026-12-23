@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v587";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v588";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -251,15 +251,18 @@ function consiglioGiornata(k, t, tg) {
   // si possono togliere solo le righe quasi senza proteine; la verdura resta
   const togli = righe.map((l, i) => i).filter((i) => v[i].p < 5 && v[i].kcal > 40 && !/insalata|verdura/i.test(righe[i])).slice(0, 6);
   const aggiunte = [null];
-  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 200, 50, 20]].forEach(([nome, min, max, passo, costo]) => {
+  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 300, 50, 20]].forEach(([nome, min, max, passo, costo]) => {
     if (rifiutato(nome) || escluso(nome, k)) return;
-    for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, kcal: x.kcal, p: x.p, costo }); }
+    // se il cibo e gia in previsione, il consiglio ne cambia i grammi invece di aggiungerne un altro
+    const j = righe.findIndex((l) => norm(nomeBaseRiga(l.replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, ""))).trim() === norm(nome).trim());
+    for (let g = min; g <= max; g += passo) { const riga = `${nome}, ${g} g`, x = val(riga); if (x.kcal > 0) aggiunte.push({ riga, nome, g, costo, vecchia: j >= 0 ? righe[j] : null, kcal: x.kcal - (j >= 0 ? v[j].kcal : 0), p: x.p - (j >= 0 ? v[j].p : 0) }); }
   });
-  const voto = (kc, pr) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : (tg.kcal - kc) * 0.5) + Math.max(0, tg.protein - 5 - pr) * 8;
+  const voto = (kc, pr) => (kc > tg.kcal ? (kc - tg.kcal) * 1.5 : (tg.kcal - kc) * 0.5) + Math.max(0, tg.protein - 1 - pr) * 15;
   let best = null;
   for (let m = 0; m < 1 << togli.length; m++) {
     const via = togli.filter((_, j) => m & (1 << j));
     aggiunte.forEach((a) => {
+      if (a && a.vecchia && via.some((i) => righe[i] === a.vecchia)) return;
       const kc = base.kcal - via.reduce((q, i) => q + v[i].kcal, 0) + (a ? a.kcal : 0);
       const pr = base.p - via.reduce((q, i) => q + v[i].p, 0) + (a ? a.p : 0);
       const punti = voto(kc, pr) + via.length * 5 + (a ? 5 + a.costo : 0);
@@ -272,7 +275,7 @@ function consiglioHtml(k, t, tg) {
   const c = consiglioGiornata(k, t, tg);
   if (!c) return "";
   const nome = (l) => esc(nomeBaseRiga(l));
-  const passi = [c.via.length ? `${T("Togli", "Remove")} ${c.via.map(nome).join(", ")}` : "", c.a ? `${T("Aggiungi", "Add")} ${esc(c.a.nome)} ${c.a.g} g` : ""].filter(Boolean);
+  const passi = [c.via.length ? `${T("Togli", "Remove")} ${c.via.map(nome).join(", ")}` : "", c.a ? `${c.a.vecchia ? T("Porta", "Change") : T("Aggiungi", "Add")} ${esc(c.a.nome)} ${c.a.vecchia ? T("a ", "to ") : ""}${c.a.g} g` : ""].filter(Boolean);
   return `<div class="plan-line"><div><b>${T("Cosa fare", "What to do")}:</b> ${passi.join(". ")}.</div><div class="muted small">${T("Arrivi a", "You reach")} ${r0(c.kcal)} kcal, ${T("proteine", "protein")} ${r0(c.p)} g</div><button class="btn primary" data-act="consiglio-applica">${T("Applica", "Apply")}</button></div>`;
 }
 // macro della giornata contando anche la cena prevista
@@ -3483,7 +3486,7 @@ function act(a, el) {
     case "consiglio-applica": {
       const c = consiglioGiornata(k, totals(k), targets(k));
       if (!c) break;
-      let righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim() && !c.via.includes(x));
+      let righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim() && !c.via.includes(x) && !(c.a && c.a.vecchia === x));
       if (c.a) righe.push(`${c.a.nome} (spuntino), ${c.a.g} g, bloccato`);
       // le righe restano bloccate cosi la previsione non le ricalcola
       S.plannedDinner = righe.map((l) => (/bloccat/i.test(l) ? l : `${l}, bloccato`)).join("\n");
