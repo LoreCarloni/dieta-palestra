@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v576";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v577";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1441,8 +1441,41 @@ function carbiSettimanaSopra(k) {
   }
   return giorni > 0 && somma / giorni > baseTargets(k).carbs + 5;
 }
+// proposte secondo lo schema del medico: solo per i pasti non ancora registrati, con i suoi cibi, senza superare le calorie
+function pianoDalMedico(blockedText, planText, k) {
+  const t = totals(k), tg = targets(k);
+  // la stessa riga arriva sia tra le bloccate sia nel piano: va contata una volta sola
+  const gia = [...new Set([blockedText, planText].join("\n").split("\n").map((x) => x.replace(/,?\s*bloccato\b/ig, "").trim()).filter(Boolean))];
+  const pd = parseDiary(gia.join("\n"));
+  let kc = tg.kcal - t.kcal - pd.reduce((a, x) => a + x.kcal, 0);
+  let pr = tg.protein - t.p - pd.reduce((a, x) => a + x.p, 0);
+  let cb = tg.carbs - t.c - pd.reduce((a, x) => a + x.c, 0);
+  const meals = day(k).meals || [];
+  const fatto = (slot) => meals.some((m) => (m.slot && m.slot !== "giorno" ? m.slot : slotFor("giorno", m.name)) === slot);
+  const haGia = (re) => gia.some((l) => re.test(l));
+  const out = [];
+  // grammi interi a decine che stanno nelle calorie rimaste; sotto il minimo non si propone
+  const metti = (nome, pasto, maxG, minG) => {
+    const uno = parseDiary(`${nome}, 100 g`)[0];
+    if (!uno || !(uno.kcal > 0)) return;
+    const g = Math.min(maxG, Math.floor((kc / uno.kcal) * 10) * 10);
+    if (g < minG) return;
+    out.push(`${nome}${pasto ? ` (${pasto})` : ""}, ${g} g`);
+    kc -= (uno.kcal * g) / 100; pr -= (uno.p * g) / 100; cb -= (uno.c * g) / 100;
+  };
+  if (!fatto("colazione") && !haGia(/yogurt/i)) { metti("Yogurt greco 0%", "colazione", 200, 150); metti("Fiocchi d'avena", "colazione", 30, 20); }
+  if (!fatto("pranzo") && !haGia(/pasta/i)) { metti("Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
+  if (!fatto("cena") && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
+    metti("Orata o branzino", "cena", 180, 120);
+    if (cb >= 25) metti("Patate al forno", "cena", 275, 100);
+    metti("Olio di oliva", "cena", 10, 10);
+  }
+  if (pr >= 8 && !haGia(/albume/i)) metti("Albume", "spuntino", 200, 80);
+  if (cb >= 10 && !haGia(/banana/i)) metti("Banana", "spuntino", 80, 40);
+  return out.join("\n");
+}
 function autoPlan(blockedText = "", planText = "", k = todayKey()) {
-  if (S.dieta !== false) return ""; // con la dieta del dottore non si propone altro cibo
+  if (S.dieta !== false) return pianoDalMedico(blockedText, planText, k);
   const t = totals(k), tg = targets(k);
   const src = [...blockedText.split("\n").filter((x) => x.trim()).map((l) => l.trim() + ", bloccato"), ...planText.split("\n").filter((x) => x.trim())];
   const each = src.map((l) => ({ line: l, fixed: /\b(fisso|bloccato)\b/i.test(l) || planText.includes(l), items: parseDiary(l.replace(/,?\s*(fisso|bloccato)\b/i, "")) }));
@@ -4467,6 +4500,13 @@ try {
 try {
   if (!S.dietaPulita) { S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => /bloccat/i.test(l)).join("\n"); S.autoLines = []; S.autoAll = []; S.dietaPulita = true; save(); }
 } catch (e) { segnalaErrore("dieta", e); }
+try {
+  if (!S.orataCena2312) {
+    const k0 = todayKey(), m0 = day(k0).meals || [];
+    if (k0 === "2026-12-23" && !m0.some((m) => /orata/i.test(m.name)) && !/orata/i.test(S.plannedDinner || "")) { S.plannedDinner = [S.plannedDinner, "Orata impanata, 200 grammi (cena), 193 g, bloccato"].filter((x) => x && x.trim()).join("\n"); S.planManual = false; }
+    S.orataCena2312 = true; save();
+  }
+} catch (e) { segnalaErrore("orata", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
