@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v577";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v578";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1305,6 +1305,10 @@ function renderProfile(first) {
   const opt = (v, cur, label) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${label}</option>`;
   const tg = S.profile ? targets(todayKey()) : null;
   return `
+  <section class="card"><h2>${T("Da discutere con il dietologo", "To discuss with the dietitian")}</h2>
+    ${(S.rifiuti || []).map((r, i) => `<div class="row"><span>${T("Non mi piace", "I don't like")}: ${esc(r)}</span><button class="btn" data-act="rifiuto-togli" data-i="${i}">${T("Rimetti", "Restore")}</button></div>`).join("")}
+    ${(S.noteDietologo || []).map((r, i) => `<div class="row"><span>${esc(r)}</span><button class="btn" data-act="nota-togli" data-i="${i}">${T("Fatto", "Done")}</button></div>`).join("")}
+    <button class="btn ghost wide" data-act="nota-dietologo">${T("Aggiungi una nota", "Add a note")}</button></section>
   <button class="btn ghost wide" style="margin-bottom:8px" data-act="med-macro">${T("Macro del medico", "Doctor macros")}: ${S.macroMed && S.macroMed.p ? `${S.macroMed.p} g P, ${S.macroMed.c} g C, ${S.macroMed.f} g G` : T("calcolati dall'app", "calculated by the app")}</button>
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   <p class="muted small" style="text-align:center">${T("Versione dell'app: " + VERSIONE_VISIBILE, "App version: " + VERSIONE_VISIBILE)}</p>
@@ -1442,6 +1446,8 @@ function carbiSettimanaSopra(k) {
   return giorni > 0 && somma / giorni > baseTargets(k).carbs + 5;
 }
 // proposte secondo lo schema del medico: solo per i pasti non ancora registrati, con i suoi cibi, senza superare le calorie
+const nomeBaseRiga = (l) => String(l).split(/[,:(]|\s+con\s+/i)[0].trim();
+const rifiutato = (nome) => (S.rifiuti || []).some((r) => norm(r).trim() === norm(nome).trim());
 function pianoDalMedico(blockedText, planText, k) {
   const t = totals(k), tg = targets(k);
   // la stessa riga arriva sia tra le bloccate sia nel piano: va contata una volta sola
@@ -1456,6 +1462,7 @@ function pianoDalMedico(blockedText, planText, k) {
   const out = [];
   // grammi interi a decine che stanno nelle calorie rimaste; sotto il minimo non si propone
   const metti = (nome, pasto, maxG, minG) => {
+    if (rifiutato(nome)) return;
     const uno = parseDiary(`${nome}, 100 g`)[0];
     if (!uno || !(uno.kcal > 0)) return;
     const g = Math.min(maxG, Math.floor((kc / uno.kcal) * 10) * 10);
@@ -1471,6 +1478,8 @@ function pianoDalMedico(blockedText, planText, k) {
     metti("Olio di oliva", "cena", 10, 10);
   }
   if (pr >= 8 && !haGia(/albume/i)) metti("Albume", "spuntino", 200, 80);
+  // al posto di un cibo rifiutato si propone un'altra proteina dello schema
+  if (pr >= 8 && rifiutato("Albume") && !haGia(/yogurt/i)) metti("Yogurt greco 0%", "spuntino", 200, 100);
   if (cb >= 10 && !haGia(/banana/i)) metti("Banana", "spuntino", 80, 40);
   return out.join("\n");
 }
@@ -1756,7 +1765,7 @@ function planItemsHtml(conFrecce = true, pastoFiltro = null) {
     // calorie e carboidrati di questa riga: se un valore e assurdo si vede subito
     const its = parseDiary(x);
     const nums = its.length ? `<span class="muted small">${Math.round(its.reduce((a, y) => a + y.kcal, 0))} kcal, C ${Math.round(its.reduce((a, y) => a + (y.c || 0), 0))} g</span>` : `<span class="muted small">valori mancanti</span>`;
-    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-values" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-dup-one" data-i="${i}">${T("Duplica","Duplicate")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
+    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-values" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-dup-one" data-i="${i}">${T("Duplica","Duplicate")}</button><button class="pa" data-act="plan-rifiuta" data-i="${i}">${T("Non mi piace", "I don't like it")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
   }).join("");
   const aperta = !!view.listaAperta;
   return `<div class="lista-box lista-plan${aperta ? " aperta" : ""}" data-act="lista-toggle" style="cursor:pointer">${righeHtml}</div>`;
@@ -3398,6 +3407,31 @@ function act(a, el) {
       // la finestra resta aperta: si puo aggiungere subito un altro cibo
       render(); toast(`${el.dataset.name} aggiunto alla previsione`); break;
     }
+    case "plan-rifiuta": {
+      // non lo voglio: esce dalla previsione, non viene piu proposto e finisce nelle cose da discutere con il dietologo
+      const line = vistaPrevisione().split("\n").filter((x) => x.trim())[+el.dataset.i];
+      if (!line) break;
+      const nome = nomeBaseRiga(line);
+      S.rifiuti = S.rifiuti || [];
+      if (!rifiutato(nome)) S.rifiuti.push(nome);
+      S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => l !== line).join("\n");
+      S.planManual = false;
+      save(); toast(`${nome}: non lo propongo piu`); render(); break;
+    }
+    case "rifiuto-togli": {
+      S.rifiuti = (S.rifiuti || []).filter((_, i) => i !== +el.dataset.i);
+      save(); break;
+    }
+    case "nota-dietologo": {
+      const v = prompt("Cosa vuoi discutere con il dietologo?", "");
+      if (!v || !v.trim()) break;
+      S.noteDietologo = [...(S.noteDietologo || []), v.trim()];
+      save(); break;
+    }
+    case "nota-togli": {
+      S.noteDietologo = (S.noteDietologo || []).filter((_, i) => i !== +el.dataset.i);
+      save(); break;
+    }
     case "plan-grams": {
       // cambia i grammi di questa riga della previsione (la stessa che vedi a schermo)
       const line = vistaPrevisione().split("\n").filter((x) => x.trim())[+el.dataset.i];
@@ -4507,6 +4541,9 @@ try {
     S.orataCena2312 = true; save();
   }
 } catch (e) { segnalaErrore("orata", e); }
+try {
+  if (!S.notaAlbume) { S.noteDietologo = [...(S.noteDietologo || []), "L'albume cotto non mi piace: posso prenderlo pastorizzato senza cuocerlo, o con cosa lo sostituisco?"]; S.notaAlbume = true; save(); }
+} catch (e) { segnalaErrore("nota", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
