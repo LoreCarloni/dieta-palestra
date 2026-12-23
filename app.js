@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v582";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v583";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1354,14 +1354,10 @@ function renderProfile(first) {
   const opt = (v, cur, label) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${label}</option>`;
   const tg = S.profile ? targets(todayKey()) : null;
   return `
-  <section class="card"><h2>${T("Da discutere con il dietologo", "To discuss with the dietitian")}</h2>
-    ${(S.rifiuti || []).map((r, i) => `<div class="row"><span>${T("Non mi piace", "I don't like")}: ${esc(r)}</span><button class="btn" data-act="rifiuto-togli" data-i="${i}">${T("Rimetti", "Restore")}</button></div>`).join("")}
-    ${(S.noteDietologo || []).map((r, i) => `<div class="row"><span>${esc(r)}</span><button class="btn" data-act="nota-togli" data-i="${i}">${T("Fatto", "Done")}</button></div>`).join("")}
-    <button class="btn ghost wide" data-act="nota-dietologo">${T("Aggiungi una nota", "Add a note")}</button></section>
-  <button class="btn ghost wide" style="margin-bottom:8px" data-act="med-macro">${T("Macro del medico", "Doctor macros")}: ${S.macroMed && S.macroMed.p ? `${S.macroMed.p} g P, ${S.macroMed.c} g C, ${S.macroMed.f} g G` : T("calcolati dall'app", "calculated by the app")}</button>
-  <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   <p class="muted small" style="text-align:center">${T("Versione dell'app: " + VERSIONE_VISIBILE, "App version: " + VERSIONE_VISIBILE)}</p>
   ${avvisoBackup()}
+  <button class="btn ghost wide" style="margin-bottom:8px" data-act="med-macro">${T("Macro del medico", "Doctor macros")}: ${S.macroMed && S.macroMed.p ? `${S.macroMed.p} g P, ${S.macroMed.c} g C, ${S.macroMed.f} g G` : T("calcolati dall'app", "calculated by the app")}</button>
+  <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
   ${first ? `<section class="card intro"><h2>${T("Benvenuto", "Welcome")}</h2><p>Inserisci i tuoi dati: calcolo calorie, proteine e acqua per il tuo obiettivo. I dati restano solo su questo dispositivo.</p></section>` : ""}
@@ -1420,7 +1416,11 @@ function renderProfile(first) {
       <label class="btn ghost">${T("Importa backup", "Import backup")}<input type="file" accept="application/json" id="import" hidden></label>
       <button class="btn danger" data-act="reset">${T("Cancella tutto", "Delete everything")}</button>
     </div>
-  </section>` : ""}`;
+  </section>` : ""}
+  <section class="card"><h2>${T("Da discutere con il dietologo", "To discuss with the dietitian")}</h2>
+    ${(S.rifiuti || []).map((r, i) => `<div class="row"><span>${T("Non mi piace", "I don't like")}: ${esc(r)}</span><button class="btn" data-act="rifiuto-togli" data-i="${i}">${T("Rimetti", "Restore")}</button></div>`).join("")}
+    ${(S.noteDietologo || []).map((r, i) => `<div class="row"><span>${esc(r)}</span><button class="btn" data-act="nota-togli" data-i="${i}">${T("Fatto", "Done")}</button></div>`).join("")}
+    <button class="btn ghost wide" data-act="nota-dietologo">${T("Aggiungi una nota", "Add a note")}</button></section>`;
 }
 
 // ---------- Finestre di inserimento ----------
