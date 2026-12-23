@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v583";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v584";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1827,7 +1827,7 @@ function myPlanCard() {
   const warn = planned > 0 && over > 0 ? (left <= 0 ? `<p class="warn-line">Hai già superato il target di oggi di ${r0(-left)} kcal. Non c'è altro da mangiare.</p>` : `<p class="warn-line">Restano ${r0(left)} kcal, la previsione ne vale ${r0(planned)}. Togli qualche riga con × oppure mangia meno.</p>`) : "";
   // sopra il target e senza righe previste: consiglio facoltativo con la scelta piu magra
   const optional = false && left < 0 && planned === 0 && k === todayKey() ? `<p class="muted small">Sei ${r0(-left)} kcal sopra il target di oggi. Se stasera vuoi comunque mangiare qualcosa di magro, la scelta più leggera è albume: 200 g, circa 90 kcal e 21 g di proteine. È facoltativo, decidi tu.</p>` : "";
-  return `<section class="card"><div class="sez-riga" data-act="myplan-edit" role="button" tabindex="0"><span>${T("I miei cibi preferiti","My favorite foods")}</span><span class="icon-plus-in" data-act="myplan-edit" aria-label="Modifica preferiti">+</span></div><div class="sez-riga${view.planOpen === false ? "" : " su"}" data-act="plan-toggle" role="button" tabindex="0"><span>${T("Previsione della giornata","Day forecast")}</span><span class="icon-plus-in" data-act="pl-focus" aria-label="Aggiungi un cibo">+</span></div>${warn}${optional}${view.planOpen === false ? "" : planItemsHtml(false)}<div class="field"><label class="muted small">${T("Aggiungi un cibo a un pasto","Add a food to a meal")}</label><div class="fav-add"><input id="pl-q" type="search" placeholder="${T("Scrivi un cibo","Type a food")}" autocomplete="off"><input id="pl-g" type="number" inputmode="decimal" placeholder="grammi" style="width:6.5em"><select id="pl-pasto"><option value="">Scegli il pasto</option>${PASTI.map((p) => `<option value="${p}">${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select><button class="btn primary" data-act="pl-add">${T("Aggiungi", "Add")}</button></div></div><div id="pl-list" class="list"></div><div class="btns">${S.plannedDinner ? `<button class="btn" data-act="plan-regen">${T("Rigenera","Regenerate")}</button><button class="btn danger" data-act="plan-clear">${T("Cancella","Clear")}</button>` : ""}</div></section>`;
+  return `<section class="card"><div class="sez-riga" data-act="myplan-edit" role="button" tabindex="0"><span>${T("I miei cibi preferiti","My favorite foods")}</span><span class="icon-plus-in" data-act="myplan-edit" aria-label="Modifica preferiti">+</span></div><div class="sez-riga${view.planOpen === false ? "" : " su"}" data-act="plan-toggle" role="button" tabindex="0"><span>${T("Previsione della giornata","Day forecast")}</span><span class="icon-plus-in" data-act="pl-focus" aria-label="Aggiungi un cibo">+</span></div>${warn}${optional}${view.planOpen === false ? "" : planItemsHtml(false)}<div class="field"><label class="muted small">${T("Aggiungi un cibo a un pasto","Add a food to a meal")}</label><div class="fav-add"><input id="pl-q" type="search" placeholder="${T("Scrivi un cibo","Type a food")}" autocomplete="off"><input id="pl-g" type="text" inputmode="decimal" placeholder="${T("Grammi","Grams")}" autocomplete="off"><input id="pl-g" type="number" inputmode="decimal" placeholder="grammi" style="width:6.5em"><select id="pl-pasto"><option value="">Scegli il pasto</option>${PASTI.map((p) => `<option value="${p}">${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select><button class="btn primary" data-act="pl-add">${T("Aggiungi", "Add")}</button></div></div><div id="pl-list" class="list"></div><div class="btns">${S.plannedDinner ? `<button class="btn" data-act="plan-regen">${T("Rigenera","Regenerate")}</button><button class="btn danger" data-act="plan-clear">${T("Cancella","Clear")}</button>` : ""}</div></section>`;
 }
 // nelle finestre, toccare un pulsante non toglie il focus al campo: il primo tocco salva davvero, senza spostamenti
 // Salva delle finestre: il salvataggio parte al primo tocco, e il clic che segue viene ignorato
@@ -3173,6 +3173,8 @@ function act(a, el) {
       const perForza = !!(document.getElementById("pl-forza") && document.getElementById("pl-forza").checked);
       // il cibo aggiunto a mano resta fisso, e Ricalcola il resto adatta il resto alle calorie rimaste
       const nuovaRiga = [primo, ...righe.slice(1)].join(" con ") + ", bloccato";
+      // c'e un olio solo: quello scritto a mano prende il posto di quello in previsione
+      if (/^olio/i.test(nuovaRiga)) { const vecchi = (S.plannedDinner || "").split("\n").filter((x) => /^olio/i.test(x.trim())); if (vecchi.length) { unblock(vecchi); S.plannedDinner = (S.plannedDinner || "").split("\n").filter((x) => !/^olio/i.test(x.trim())).join("\n"); } }
       S.plannedDinner = [S.plannedDinner, nuovaRiga].filter((x) => x && x.trim()).join("\n");
       S.planManual = false;
       // la casella torna vuota, cosi si vede che il cibo e stato inserito
@@ -3237,7 +3239,11 @@ function act(a, el) {
       parti[parti.length - 1] = el.dataset.name + (gScritti ? ` ${gScritti} g` : "");
       campo.value = parti.map((x) => x.trim()).filter(Boolean).join(" + ") + " + ";
       document.getElementById("pl-list").innerHTML = "";
-      campo.focus();
+      // si passa subito ai grammi, che restano al centro dello schermo
+      const gr = document.getElementById("pl-g");
+      if (gr) gr.value = gScritti || "";
+      // dopo l'eventuale ridisegno della pagina
+      setTimeout(() => { const x = document.getElementById("pl-g"); if (x) { x.focus({ preventScroll: true }); x.scrollIntoView({ block: "center" }); } }, 80);
       break;
     }
     case "plan-done": {
