@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v570";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v571";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2440,6 +2440,15 @@ function valoriDalDiario(riga, grammi) {
 }
 // "Orata impanata, 200 grammi": i grammi sono gia scritti nel nome, la previsione parte da quelli e non da 100
 const grammiNelNome = (nome) => Number((String(nome).match(/(\d+)\s*grammi\b/i) || [])[1]) || 0;
+// il cibo che avevi bloccato in previsione e che ora hai mangiato non resta nella previsione (sarebbe contato due volte)
+function togliBloccataMangiata(nome, k) {
+  if (k !== todayKey() || view.date !== k) return;
+  const base = (x) => norm(String(x).replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "").replace(/,?\s*bloccato\b/ig, "").replace(/,\s*[\d.,]+\s*g\b.*$/i, "")).trim();
+  const righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim());
+  const i = righe.findIndex((l) => /bloccat/i.test(l) && !/\bcon\b/i.test(l) && base(l) === base(nome));
+  if (i < 0) return;
+  righe.splice(i, 1); S.plannedDinner = righe.join("\n");
+}
 function parseDiary(text) {
   const items = [];
   const clean = text.replace(new RegExp("[" + String.fromCharCode(8216, 8217) + "]", "g"), "'");
@@ -2968,6 +2977,7 @@ function act(a, el) {
       // quanti uguali: ogni pezzo e una voce separata (3 bicchieri = 3 voci da 130 g)
       const pz = Math.min(20, Math.max(1, Math.round(num1(val("#q-pz")) || 1)));
       for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
+      togliBloccataMangiata(f.name, k);
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
     case "custom-food": dlg().dataset.slot = "giorno"; return customFoodDialog();
@@ -2981,6 +2991,8 @@ function act(a, el) {
       const f = { name: val("#c-name").trim(), fav: val("#c-fav") === "1", kcal: num("#c-kcal"), p: num("#c-p") || 0, c: num("#c-c") || 0, f: num("#c-f") || 0, portion: num("#c-portion") || 100, src: dlg().dataset.src || "Stima inserita dall'utente" };
       if (!f.name || !(f.kcal >= 0)) return toast("Nome e kcal sono obbligatori");
       if (!f.src) return toast("Scegli da dove vengono i valori");
+      const gn = grammiNelNome(f.name);
+      if (gn > 0 && gn !== 100 && confirm(`Le calorie e i macro che hai scritto sono per ${gn} grammi? Premi OK e li converto per 100 grammi.`)) ["kcal", "p", "c", "f"].forEach((x) => { f[x] = Math.round((f[x] * 100 / gn) * 10) / 10; });
       const oldV = S.customFoods.find((x) => norm(x.name).trim() === norm(f.name).trim());
       // non sostituisco un alimento verificato con una stima: resta quello verificato
       if (oldV && isVerified(oldV) && !isVerified(f)) return qtyDialog({ ...oldV, cat: "I miei alimenti" }, dlg().dataset.slot);
@@ -4437,6 +4449,19 @@ function pulisciPreferiti() {
 }
 try { pulisciPreferiti(); } catch (e) { segnalaErrore("pulizia preferiti", e); }
 try { if (S.plannedDinner) save(); } catch (e) { segnalaErrore("pulizia previsione", e); } // all'avvio ripulisco anche la previsione gia salvata
+// orata impanata: i valori di 200 g erano salvati come valori per 100 g, quindi contati doppi (una volta sola)
+try {
+  if (!S.fixOrata200) {
+    const orata = (n) => /^orata impanata, 200 grammi/i.test(String(n).trim());
+    (S.customFoods || []).forEach((f) => { if (orata(f.name) && f.kcal >= 400) ["kcal", "p", "c", "f"].forEach((x) => { f[x] = Math.round((f[x] / 2) * 10) / 10; }); });
+    Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
+      if (orata(m.name) && m.g >= 150 && m.kcal / m.g > 4) { ["kcal", "p", "c", "f"].forEach((x) => { m[x] /= 2; }); if (m.ref) ["kcal", "p", "c", "f"].forEach((x) => { m.ref[x] /= 2; }); }
+    }));
+    // gia mangiata oggi: la riga bloccata nella previsione non va contata una seconda volta
+    if (day(todayKey()).meals.some((m) => orata(m.name))) S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => !orata(l)).join("\n");
+    S.fixOrata200 = true; save();
+  }
+} catch (e) { segnalaErrore("correzione orata", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
