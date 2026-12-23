@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v573";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v574";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -441,6 +441,7 @@ function albumeAbbinatoRighe(righe, g) {
   return out;
 }
 function proteinFiller(k, righe) {
+  if (S.dieta !== false) return [];
   const tg = targets(k), t = totals(k);
   const vista = righe.join("\n");
   const pd = parseDiary(vista);
@@ -797,6 +798,54 @@ function weekCard() {
     <div class="week-prot"><div class="week-prot-bar"><span style="width:${Math.min(100, sumPT ? (sumP / sumPT) * 100 : 0).toFixed(0)}%"></span></div><div class="muted small">${T("Proteine", "Protein")}: ${r0(sumP)} ${T("di", "of")} ${r0(sumPT)} g</div></div>${prev !== null ? `<div class="prev-week">Settimana scorsa: ${prev > 0 ? "+" : ""}${r0(prev)} kcal al giorno</div>` : ""}</section>`;
 }
 
+// ---------- La dieta del dottore: pasti e quantita dello schema, valori stimati [kcal, proteine, carboidrati, grassi] ----------
+const DIETA_PROTEINE = [
+  ["Yogurt greco 0% 200 g", 102, 18, 8, 0], ["Latte proteico 200 ml", 110, 16, 10, 0], ["Albume da cuocere 200 ml", 86, 21, 0, 0], ["Whey isolate 25 g", 93, 20, 1, 1]];
+const DIETA_ABBINA = [
+  ["Fiocchi d'avena 30 g e frutta secca 10 g", 175, 4, 21, 8], ["1 frutto e frutta secca 15 g", 180, 3, 18, 10], ["2 Weetabix e frutta secca 10 g", 200, 6, 27, 7]];
+const DIETA_PIATTI = [
+  ["Pasta di legumi 100 g con verdure e olio 15 g", 475, 24, 48, 18],
+  ["Pesce fresco 180 g", 200, 34, 0, 6], ["Carne magra 150 g", 160, 35, 0, 2], ["3 uova", 230, 22, 1, 15], ["Albume 200 ml", 86, 21, 0, 0],
+  ["Fiocchi di latte magri 175 g", 130, 19, 6, 3], ["Mozzarella light 100 g", 160, 19, 2, 9], ["Feta light 100 g", 180, 20, 1, 11],
+  ["Pesce in scatola 100 g", 110, 25, 0, 1], ["Tofu 100 g", 120, 12, 2, 7], ["Affettato magro 80 g", 100, 17, 1, 3],
+  ["Pasta integrale Rummo 100 g e olio 15 g", 410, 10, 50, 17]];
+const DIETA_CARBO = [
+  ["Patate 275 g", 210, 6, 49, 0], ["Pane di segale o multicereali 80 g", 200, 6, 40, 1], ["Riso, orzo o farro 60 g", 210, 5, 45, 1], ["Gallette 35 g", 135, 3, 28, 1], ["5 fette tipo Wasa", 170, 5, 31, 1]];
+const DIETA_OLIO = ["Olio di oliva 10 g", 90, 0, 0, 10];
+const DIETA_PASTI = [["colazione", "Colazione"], ["pranzo", "Pranzo"], ["spuntino", "Spuntino pomeriggio"], ["cena", "Cena"]];
+function dietaScelta(slot) {
+  const def = { colazione: { a: 0, b: 0 }, pranzo: { a: 0, b: 0 }, spuntino: { a: -1, b: 0 }, cena: { a: 1, b: 0 } };
+  return { ...def[slot], ...((S.dietaScelte || {})[slot] || {}) };
+}
+// i cibi che compongono il pasto scelto
+function dietaRighe(slot) {
+  const x = dietaScelta(slot);
+  if (slot === "colazione" || slot === "spuntino") return x.a < 0 ? [] : [DIETA_PROTEINE[x.a], DIETA_ABBINA[x.b]];
+  if (x.a < 0) return [];
+  return /^Pasta/.test(DIETA_PIATTI[x.a][0]) ? [DIETA_PIATTI[x.a]] : [DIETA_PIATTI[x.a], DIETA_CARBO[x.b], DIETA_OLIO];
+}
+function dietaCard(k) {
+  if (S.dieta === false || k < todayKey() || S.days[k]?.closed) return "";
+  const meals = day(k).meals || [];
+  const fatto = (slot) => meals.some((m) => (m.slot && m.slot !== "giorno" ? m.slot : slotFor("giorno", m.name)) === slot);
+  const t = totals(k);
+  const tot = [t.kcal, t.p, t.c, t.f];
+  const opz = (lista, sel) => lista.map((v, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${esc(v[0])}</option>`).join("");
+  const blocchi = DIETA_PASTI.map(([slot, titolo]) => {
+    if (fatto(slot)) return `<div class="plan-line"><div><b>${titolo}</b> · fatto</div></div>`;
+    const x = dietaScelta(slot), breve = slot === "colazione" || slot === "spuntino";
+    const righe = dietaRighe(slot);
+    righe.forEach((r) => { for (let i = 0; i < 4; i++) tot[i] += r[i + 1]; });
+    const primo = `<div class="field"><select data-change="dieta" data-slot="${slot}" data-campo="a">${slot === "spuntino" ? `<option value="-1"${x.a < 0 ? " selected" : ""}>Nessuno</option>` : ""}${opz(breve ? DIETA_PROTEINE : DIETA_PIATTI, x.a)}</select></div>`;
+    const secondo = x.a < 0 || (!breve && /^Pasta/.test(DIETA_PIATTI[x.a][0])) ? "" : `<div class="field"><select data-change="dieta" data-slot="${slot}" data-campo="b">${opz(breve ? DIETA_ABBINA : DIETA_CARBO, x.b)}</select></div>`;
+    const kc = righe.reduce((a, r) => a + r[1], 0);
+    return `<div class="plan-line"><div><b>${titolo}</b>${kc ? ` · ${r0(kc)} kcal` : ""}</div>${primo}${secondo}${righe.length ? `<button class="btn" data-act="dieta-mangiato" data-slot="${slot}">Mangiato</button>` : ""}</div>`;
+  }).join("");
+  return `<section class="card"><h2>La mia dieta</h2>
+    <p><b>A fine giornata arrivi a ${r0(tot[0])} kcal</b><br><span class="muted small">Proteine ${r0(tot[1])} g, carboidrati ${r0(tot[2])} g, grassi ${r0(tot[3])} g. Valori stimati.</span></p>
+    ${blocchi}
+    <p class="muted small">Verdura libera. Olio al massimo 2 cucchiai al giorno. Acqua da 2 a 2,5 litri.</p></section>`;
+}
 function renderToday() {
   const k = view.date;
   const d = day(k);
@@ -846,6 +895,8 @@ function renderToday() {
     ${(() => { const kp = tg.protein * 4, kc = tg.carbs * 4, kf = tg.fat * 9, tot = kp + kc + kf; if (!tot) return ""; const q = (x) => Math.round((x / tot) * 100); return `<p class="split-impostata">${T("Ripartizione impostata", "Set split")}: ${T("proteine", "protein")} ${q(kp)}% · ${T("carboidrati", "carbs")} ${q(kc)}% · ${T("grassi", "fat")} ${q(kf)}%</p>`; })()}
     ${plannedHtml(k, t, tg)}
   </section>
+
+  ${dietaCard(k)}
 
   <section class="card">
     <h2 class="tasto-sezione" data-act="toggle-foods">${T("Cosa hai mangiato","What you ate")}  <button class="icon-plus" data-act="food-menu" aria-label="Aggiungi">+</button></h2>
@@ -1441,6 +1492,7 @@ function carbiSettimanaSopra(k) {
   return giorni > 0 && somma / giorni > baseTargets(k).carbs + 5;
 }
 function autoPlan(blockedText = "", planText = "", k = todayKey()) {
+  if (S.dieta !== false) return ""; // con la dieta del dottore non si propone altro cibo
   const t = totals(k), tg = targets(k);
   const src = [...blockedText.split("\n").filter((x) => x.trim()).map((l) => l.trim() + ", bloccato"), ...planText.split("\n").filter((x) => x.trim())];
   const each = src.map((l) => ({ line: l, fixed: /\b(fisso|bloccato)\b/i.test(l) || planText.includes(l), items: parseDiary(l.replace(/,?\s*(fisso|bloccato)\b/i, "")) }));
@@ -2921,6 +2973,11 @@ function act(a, el) {
   const num = (id) => parseFloat($(id).value);
   if (a !== "food-menu") view.foodMenu = false;
   switch (a) {
+    case "dieta-mangiato": {
+      const slot = el.dataset.slot;
+      dietaRighe(slot).forEach(([name, kcal, p, c, f]) => day(k, true).meals.push({ id: uid(), slot, name, g: null, kcal, p, c, f }));
+      save(); toast("Aggiunto a Cosa hai mangiato"); break;
+    }
     case "food-menu": view.foodMenu = !view.foodMenu; break;
     case "today": view.date = todayKey(); render(); return;
     case "prev-day": view.date = addDays(k, -1); resetScroll = true; break;
@@ -3518,7 +3575,7 @@ function act(a, el) {
         const pMancano = targets(view.date).protein - totals(view.date).p - pSum;
         const kRimaste = leftK - kSum;
         const albumeGia = tutte.filter((l) => /^albume\b/i.test(l.trim())).reduce((a, l) => a + gRiga(l), 0);
-        if (pMancano > 5 && kRimaste > 20 && albumeGia < 400) {
+        if (S.dieta === false && pMancano > 5 && kRimaste > 20 && albumeGia < 400) {
           const g = Math.min(400 - albumeGia, Math.floor(kRimaste / 0.45 / 10) * 10, Math.ceil(pMancano / 0.107 / 10) * 10);
           if (g >= 50) { const ab = albumeAbbinatoRighe(tutte, g); if (ab) tutte.push(...ab); else tutte.push(`Albume, ${g} g: circa ${Math.round(g * 0.45)} kcal e ${Math.round(g * 0.107)} g di proteine`); ridotte.push(`albume ${g} g`); }
         }
@@ -4212,6 +4269,7 @@ document.addEventListener("change", (e) => {
   if (t.id === "label-file") { readLabel(t.files[0]); t.value = ""; return; }
   if (t.id === "cp-date") return renderCopyList(t.value);
   const c = t.dataset.change;
+  if (c === "dieta") { S.dietaScelte = S.dietaScelte || {}; S.dietaScelte[t.dataset.slot] = { ...dietaScelta(t.dataset.slot), [t.dataset.campo]: +t.value }; save(); render(); }
   if (c === "steps") { day(view.date, true).steps = Math.max(0, parseInt(t.value) || 0); save(); render(); }
   if (c === "weight") { const w = parseFloat(t.value); day(view.date, true).weight = w > 30 && w < 300 ? w : null; save(); render(); }
   if (c === "note") { day(view.date, true).note = t.value; save(); }
@@ -4462,6 +4520,9 @@ try {
     S.fixOrata200 = true; save();
   }
 } catch (e) { segnalaErrore("correzione orata", e); }
+try {
+  if (!S.dietaPulita) { S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => /bloccat/i.test(l)).join("\n"); S.autoLines = []; S.autoAll = []; S.dietaPulita = true; save(); }
+} catch (e) { segnalaErrore("dieta", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
 
