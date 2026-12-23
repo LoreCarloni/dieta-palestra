@@ -621,3 +621,5 @@ h2.tasto-sezione:focus-visible {
 .row .tap > div:first-child, .plan-item .plan-name, .fav-section .fav-row .fav-food { font-weight: 600; font-size: 1.05rem; color: var(--text); }
 .pa, .row .link.small-link { font-weight: 400; }
 .row .tap > div:first-child .mark { font-weight: 400; }
+
+.row .tap > div:first-child { font-size: 0.95rem; }
