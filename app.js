@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v584";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v585";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2093,6 +2093,7 @@ function editDialog(kind, id, k) {
       ${fld("ed-kcal", "Calorie (kcal)", it.kcal)}
       ${kind === "drink" ? fld("ed-c", "Carboidrati (g)", it.c) : fld("ed-p", "Proteine (g)", it.p) + fld("ed-c", "Carboidrati (g)", it.c) + fld("ed-f", "Grassi (g)", it.f)}
     </div>
+    ${kind === "meal" ? pastoField("ed-pasto", it.slot && it.slot !== "giorno" ? it.slot : slotFor("giorno", it.name)) : ""}
     ${qty ? '<p class="muted small">Se cambi la quantità, calorie e macro si riscalano in proporzione; puoi poi correggerli a mano.</p>' : ""}
     <div class="field"><label for="ed-date">${T("Data", "Date")}</label><input id="ed-date" type="date" value="${k}" max="${todayKey()}"></div>
     <div class="btns"><button class="btn ghost" data-act="ed-date-set" data-d="${addDays(k, -1)}">Giorno prima</button><button class="btn ghost" data-act="ed-date-set" data-d="${todayKey()}">Oggi</button></div>
@@ -2498,7 +2499,10 @@ function activityDialog() {
 // ---------- Riepilogo incollato: suddivisione in pasti ----------
 // Ogni riga con "kcal" diventa un alimento. Le intestazioni Colazione, Pranzo, Cena (anche davanti alla riga) assegnano il pasto.
 const SLOT_WORDS = [/^colazione\b/i, /^spuntino( mattina)?\b/i, /^pranzo\b/i, /^merenda\b/i, /^cena\b/i];
-const SLOT_NAMES = { colazione: "Colazione", pranzo: "Pranzo", cena: "Cena" };
+const SLOT_NAMES = { colazione: "Colazione", pranzo: "Pranzo", spuntino: "Spuntino", cena: "Cena" };
+// scelta del pasto nelle finestre di "Cosa hai mangiato": "giorno" lascia decidere all'app
+const pastoField = (id, cur) => `<div class="field"><label for="${id}">${T("Pasto", "Meal")}</label><select id="${id}">${[["giorno", T("Scegli il pasto", "Choose the meal")], ...Object.entries(SLOT_NAMES)].map(([v, n]) => `<option value="${v}"${v === cur ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+const pastoScelto = (id) => { const el = document.getElementById(id); return el && el.value !== "giorno" ? el.value : ""; };
 // Dove di solito mangi questi cibi: serve quando non hai scelto un pasto.
 const SLOT_RULES = [
   ["colazione", /yogurt|avena|latte|muesli|corn flakes|fiocchi|biscott|marmellata|miele|whey|proteine|albume/i],
@@ -2783,6 +2787,7 @@ function qtyDialog(f, slot) {
     <div class="field"><label>${f.parts ? "Quanto ne mangi adesso (grammi del piatto)" : "Quantità in grammi"}</label><input id="q-g" type="text" inputmode="decimal"value="${f.piece || f.portion || (f.parts ? Math.round(f.parts.reduce((a, x) => a + (+x.g || 0), 0)) : 100) || 100}"${f.piece ? "" : ""}></div>
     <div class="field"><label for="q-pz">Quanti ne mangi uguali (es. 3 bicchieri)</label><input id="q-pz" type="text" inputmode="numeric" value="1"></div>
     <div id="q-prev" class="preview"></div>
+    ${pastoField("q-pasto", slotFor(slot, f.name))}
     <button class="btn primary wide" data-act="save-food">${T("Aggiungi", "Add")}</button>`);
   dlg().dataset.food = JSON.stringify(f);
   dlg().dataset.slot = slot;
@@ -3043,7 +3048,7 @@ function act(a, el) {
       const grams = num1(val("#ps-g"));
       const n = grams > 0 ? grams / (f.portion || 100) : (num1(val("#ps-n")) || 1);
       const name = grams > 0 ? f.name : (n > 1 ? `${f.name} x ${n}` : f.name);
-      day(k, true).meals.push({ id: uid(), slot: "giorno", name, g: grams > 0 ? Math.round(grams) : null, kcal: f.kcal * n, p: f.p * n, c: f.c * n, f: f.f * n });
+      day(k, true).meals.push({ id: uid(), slot: pastoScelto("ps-pasto") || slotFor("giorno", f.name), name, g: grams > 0 ? Math.round(grams) : null, kcal: f.kcal * n, p: f.p * n, c: f.c * n, f: f.f * n });
       rememberFood({ ...f, seen: undefined });
       closeDialog(); toast(`${name} aggiunto`); break;
     }
@@ -3056,6 +3061,7 @@ function act(a, el) {
           <div class="field"><label for="ps-g">Quanti grammi ne mangi?</label><input id="ps-g" type="text" inputmode="decimal" placeholder="es. 50"></div>
           <p class="muted small">Oppure, se preferisci, quante porzioni da ${r0(f.portion || 100)} g:</p>
           <div class="field"><label for="ps-n">Quante porzioni?</label><input id="ps-n" type="text" inputmode="decimal" value="1"></div>
+          ${pastoField("ps-pasto", slotFor("giorno", f.name))}
           <button class="btn primary wide" data-act="ps-add" data-food="${esc(JSON.stringify(f))}">Aggiungi</button>`);
         break;
       }
@@ -3070,7 +3076,7 @@ function act(a, el) {
       rememberFood({ name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion });
       // quanti uguali: ogni pezzo e una voce separata (3 bicchieri = 3 voci da 130 g)
       const pz = Math.min(20, Math.max(1, Math.round(num1(val("#q-pz")) || 1)));
-      for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
+      for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: pastoScelto("q-pasto") || slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
       togliBloccataMangiata(f.name, k);
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
@@ -3896,7 +3902,7 @@ function act(a, el) {
       const read = (sel) => { const el2 = $(sel); return el2 ? Math.max(0, num1(el2.value) ?? 0) : 0; };
       const before = { kcal: it.kcal, p: it.p || 0, c: it.c || 0, f: it.f || 0 };
       it.name = name; it.kcal = kcal; it.c = read("#ed-c");
-      if (kind === "meal") { it.p = read("#ed-p"); it.f = read("#ed-f"); }
+      if (kind === "meal") { it.p = read("#ed-p"); it.f = read("#ed-f"); if (document.getElementById("ed-pasto")) it.slot = pastoScelto("ed-pasto") || "giorno"; }
       const q = $("#ed-qty") ? num1(val("#ed-qty")) * pezziIn : null;
       if (q > 0) { if (kind === "drink") it.ml = q; else it.g = q; }
       if (kind === "meal" && $("#ed-pezzi")) it.pezzi = pezziIn;
