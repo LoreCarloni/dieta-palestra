@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v594";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v595";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1534,7 +1534,8 @@ function pianoDalMedico(blockedText, planText, k) {
   };
   if (!fatto("colazione") && !haGia(/yogurt/i)) { metti("Yogurt greco 0%", "colazione", 200, 150); metti("Fiocchi d'avena", "colazione", 30, 20); }
   if (!fatto("pranzo") && !haGia(/pasta/i)) { metti("Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
-  if (!fatto("cena") && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
+  const secondo = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i; // gia mangiato: la cena non si ripropone
+  if (!fatto("cena") && !meals.some((m) => secondo.test(m.name)) && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
     metti("Orata o branzino", "cena", 180, 120);
     if (cb >= 25) metti("Patate al forno", "cena", 275, 100);
     metti("Olio di oliva", "cena", 10, 10);
@@ -2520,7 +2521,7 @@ const pastoScelto = (id) => { const el = document.getElementById(id); return el 
 const SLOT_RULES = [
   ["colazione", /yogurt|avena|latte|muesli|corn flakes|fiocchi|biscott|marmellata|miele|whey|proteine|albume/i],
   ["pranzo", /pasta|riso|spaghetti|penne|gnocchi|farro|orzo|couscous|lasagn/i],
-  ["cena", /carne|manzo|vitello|pollo|tacchino|pesce|salmone|tonno|verdur|insalata|zucchin|zucca|pane|cotolett|salsiccia|frittata|tomino|pizza/i],
+  ["cena", /orata|branzino|merluzzo|carne|manzo|vitello|pollo|tacchino|pesce|salmone|tonno|verdur|insalata|zucchin|zucca|pane|cotolett|salsiccia|frittata|tomino|pizza/i],
 ];
 const slotFor = (slot, name) => (slot && slot !== "giorno" ? slot : (SLOT_RULES.find(([, re]) => re.test(name)) || ["giorno"])[0]);
 
@@ -4649,6 +4650,18 @@ try {
     S.orata193 = true; save();
   }
 } catch (e) { segnalaErrore("orata193", e); }
+try {
+  // via "Orata o branzino"; se l'orata impanata di stasera non e tra i mangiati, torna in previsione bloccata
+  if (!S.orataRipresa) {
+    const k0 = todayKey();
+    if (k0 === "2026-12-23") {
+      let righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim() && !/orata o branzino/i.test(x));
+      if (!(day(k0).meals || []).some((m) => /orata/i.test(m.name)) && !righe.some((x) => /orata impanata/i.test(x))) righe.push("Orata impanata (cena), 193 g, bloccato");
+      S.plannedDinner = righe.join("\n"); S.planManual = false;
+    }
+    S.orataRipresa = true; save();
+  }
+} catch (e) { segnalaErrore("orata", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
