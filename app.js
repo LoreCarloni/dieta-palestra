@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v572";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v573";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -228,9 +228,9 @@ function planFor(k) {
 }
 // macro della giornata contando anche la cena prevista
 function plannedHtml(k, t, tg) {
-  if (!S.plannedDinner || k < todayKey() || S.days[k]?.closed) return "";
-  const pd = parseDiary(vistaPrevisione());
-  if (!pd.length) return "";
+  if (k < todayKey() || S.days[k]?.closed) return "";
+  // la riga resta visibile anche con la previsione vuota: il totale e quello di quanto gia mangiato
+  const pd = S.plannedDinner ? parseDiary(vistaPrevisione()) : [];
   const dk = pd.reduce((a, x) => a + x.kcal, 0), dp = pd.reduce((a, x) => a + x.p, 0), dc = pd.reduce((a, x) => a + x.c, 0), df = pd.reduce((a, x) => a + x.f, 0);
   const left = Math.round(tg.kcal - t.kcal - dk);
   const m = (cls, lbl, v, target) => `<div class="macro-btn"><span class="muted small">${lbl}</span><b>${r0(v)} ${T("di", "of")} ${r0(target)} g</b>${bar(v, target, cls)}</div>`;
