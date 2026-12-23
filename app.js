@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v595";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v596";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -550,6 +550,17 @@ function proteinFiller(k, righe) {
   return out;
 }
 
+// regola: un ricalcolo automatico non toglie mai una riga bloccata
+const righeBloccate = () => (S.plannedDinner || "").split("\n").filter((l) => /bloccat/i.test(l));
+function conLeBloccate(fn) {
+  const prima = righeBloccate();
+  fn();
+  const ora = new Set(righeBloccate());
+  const perse = prima.filter((l) => !ora.has(l));
+  if (!perse.length) return;
+  S.plannedDinner = [...(S.plannedDinner || "").split("\n").filter((x) => x.trim()), ...perse].join("\n");
+  save();
+}
 function refreshForecast() {
   if (!S.profile) return; // primo avvio: prima il profilo, poi la previsione
   const k = view.date, future = k > todayKey();
@@ -656,7 +667,7 @@ function render() {
   applicaLingua();
   // la casella per aggiungere un cibo tiene quello che hai scritto anche se la pagina si ridisegna
   const casella = ["pl-q", "pl-g", "pl-pasto", "pl-forza"].map((id) => { const el = document.getElementById(id); return el ? [id, el.type === "checkbox" ? el.checked : el.value] : null; }).filter(Boolean);
-  try { refreshForecast(); } catch (e) { segnalaErrore("previsione", e); }
+  try { conLeBloccate(refreshForecast); } catch (e) { segnalaErrore("previsione", e); }
   // se la finestra della previsione e aperta, la ridisegno con le ultime modifiche
   if (view.dialogPlan && dlg().open) { const y = dlg().scrollTop; const q = (document.getElementById("pl-q") || {}).value || ""; openDialog(planDialogHtml()); dlg().scrollTop = y; const nq = document.getElementById("pl-q"); if (nq) nq.value = q; }
   const keepY = window.scrollY;
@@ -3038,6 +3049,8 @@ async function readLabel(file) {
 
 // ---------- Azioni ----------
 function act(a, el) {
+  // Rigenera ricalcola tutto il resto, ma le righe bloccate restano
+  if ((a === "plan-regen" || a === "pv-auto") && !act.dentro) { act.dentro = true; try { conLeBloccate(() => act(a, el)); render(); } finally { act.dentro = false; } return; }
   const k = view.date;
   const val = (id) => $(id).value;
   const num = (id) => parseFloat($(id).value);
