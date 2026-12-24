@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v599";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v600";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2878,7 +2878,7 @@ function customFoodDialog(prefill = "") {
       <button class="btn wide" data-act="scan-barcode">Scansiona il codice a barre</button>
       <label class="btn ghost wide label-file">Fotografa l'etichetta<input id="label-file" type="file" accept="image/*" class="visually-hidden"></label>
     </div>
-    <div class="field"><label>Preferito: lo propone sempre nella previsione</label><select id="c-fav"><option value="0">No</option><option value="1">Sì</option></select></div>
+    <div class="field"><label>Preferito</label><select id="c-fav"><option value="0">No</option><option value="1">Sì</option></select></div>
     <div class="field"><label>Nome</label><input id="c-name" type="text" value="${esc(prefill)}"></div>
     <div class="grid2">
       <div class="field"><label>kcal per 100 g</label><input id="c-kcal" type="number" inputmode="decimal" min="0"></div>
