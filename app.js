@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v602";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v603";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4690,6 +4690,16 @@ try {
     S.orataRipresa = true; save();
   }
 } catch (e) { segnalaErrore("orata", e); }
+try {
+  // il menu McDonald's del 24 dicembre, inserito su tua richiesta (una volta sola, se non lo hai gia segnato)
+  if (!S.menu2412 && S.profile) {
+    const d = day("2026-12-24", true);
+    if (todayKey() >= "2026-12-24" && !d.meals.some((m) => /big ?mac|mcnugget/i.test(m.name))) {
+      [["Big Mac", 510, 26, 43, 26], ["Patatine piccole McDonald's", 230, 3, 29, 11], ["Chicken McNuggets, 4 pezzi", 170, 10, 10, 10], ["Salsa agrodolce McDonald's", 50, 0, 12, 0]].forEach(([name, kcal, p, c, f]) => d.meals.push({ id: uid(), slot: "cena", name, g: null, kcal, p, c, f, est: true }));
+    }
+    if (todayKey() >= "2026-12-24") { S.menu2412 = true; save(); }
+  }
+} catch (e) { segnalaErrore("menu", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
