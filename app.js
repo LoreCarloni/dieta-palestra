@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v601";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v602";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1844,7 +1844,7 @@ function planItemsHtml(conFrecce = true, pastoFiltro = null) {
     // calorie e carboidrati di questa riga: se un valore e assurdo si vede subito
     const its = parseDiary(x);
     const nums = its.length ? `<span class="muted small">${Math.round(its.reduce((a, y) => a + y.kcal, 0))} kcal, P ${Math.round(its.reduce((a, y) => a + (y.p || 0), 0))} C ${Math.round(its.reduce((a, y) => a + (y.c || 0), 0))} G ${Math.round(its.reduce((a, y) => a + (y.f || 0), 0))}</span>` : `<span class="muted small">valori mancanti</span>`;
-    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-values" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-dup-one" data-i="${i}">${T("Duplica","Duplicate")}</button><button class="pa" data-act="plan-rifiuta" data-i="${i}">${T("Non mi piace", "I don't like it")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
+    return `<div class="plan-item${S.lastAdded === x ? " nuovo" : ""}"><button class="link plan-name" data-act="plan-grams" data-i="${i}">${esc(shown)}</button>${pastoRiga ? ` <span class="muted small">a ${pastoRiga}</span>` : ""} ${badge} ${nums}<div class="plan-acts">${conFrecce ? `<button class="pa" data-act="plan-up" data-i="${i}" aria-label="Sposta su">▲</button><button class="pa" data-act="plan-down" data-i="${i}" aria-label="Sposta giù">▼</button>` : ""}<button class="pa" data-act="plan-eat-one" data-i="${i}">${T("Mangiato","Eaten")}</button><button class="pa" data-act="plan-dup-one" data-i="${i}">${T("Duplica","Duplicate")}</button><button class="pa" data-act="plan-rifiuta" data-i="${i}">${T("Non mi piace", "I don't like it")}</button><button class="pa" data-act="plan-grams" data-i="${i}">${etichettaQuantita(x)}</button><button class="pa${/bloccato/i.test(x) ? " on" : ""}" data-act="plan-block-one" data-i="${i}">${/bloccato/i.test(x) ? T("Bloccata", "Locked") : T("Blocca", "Lock")}</button>${rigaPreferita(x) ? `<button class="pa on" disabled>${T("Preferito", "Favorite")}</button>` : `<button class="pa" data-act="plan-fav" data-i="${i}">${T("Preferito", "Favorite")}</button>`}<button class="pa" data-act="plan-no-oggi" data-i="${i}">${T("Non oggi","Not today")}</button><button class="pa" data-act="plan-del-one" data-i="${i}" aria-label="Togli questa riga">×</button></div></div>`;
   }).join("");
   const aperta = !!view.listaAperta;
   return `<div class="lista-box lista-plan${aperta ? " aperta" : ""}" data-act="lista-toggle" style="cursor:pointer">${righeHtml}</div>`;
@@ -2816,6 +2816,14 @@ function grammiSoliti(nome) {
   }
   return null;
 }
+// calorie e macro di una riga della previsione con i grammi scritti
+function valoriRiga(riga, grammi) {
+  const g = num1(grammi);
+  if (!(g > 0)) return "";
+  const l = String(riga).replace(/,?\s*bloccato\b/ig, "");
+  const t = parseDiary(/(\d+(?:[.,]\d+)?)\s*g\b/.test(l) ? l.replace(/(\d+(?:[.,]\d+)?)(\s*)g\b/, `${g}$2g`) : `${l}, ${g} g`).reduce((a, x) => ({ n: a.n + 1, kcal: a.kcal + x.kcal, p: a.p + (x.p || 0), c: a.c + (x.c || 0), f: a.f + (x.f || 0) }), { n: 0, kcal: 0, p: 0, c: 0, f: 0 });
+  return t.n ? `<b>${r0(t.kcal)} kcal</b> <span class="muted small">P ${r1(t.p)} C ${r1(t.c)} G ${r1(t.f)}</span>` : "";
+}
 function qtyDialog(f, slot) {
   openDialog(`
     <h3>${esc(f.name)}</h3>
@@ -3551,9 +3559,11 @@ function act(a, el) {
       return openDialog(`
         <h3>Quantità</h3>
         <p class="muted small">${esc(line.replace(/,?\s*bloccato\b/ig, "").replace(/,\s*[\d.,]+\s*g\b.*$/i, ""))}</p>
-        <div class="field"><label for="pg-g">Grammi</label><input id="pg-g" type="text" inputmode="decimal" value="${esc(cur)}"></div>
+        <div class="field"><label for="pg-g">Grammi</label><input id="pg-g" type="text" inputmode="decimal" value="${esc(cur)}" data-riga="${esc(line)}"></div>
+        <div id="pg-prev" class="preview">${valoriRiga(line, cur)}</div>
         <p class="muted small">Per pesare solo il cibo: appoggia il piatto vuoto sulla bilancia, premi azzera (tara), poi metti il cibo sul piatto: il peso che legge è quello del cibo, senza piatto e posate. Senza bilancia, un cucchiaio da tavola di zucca cotta pesa circa 15 o 20 grammi. Al ristorante chiedi al cameriere quanti grammi è una porzione: spesso lo sanno o lo pesano.</p>
-        <button class="btn primary wide" data-act="plan-grams-save" data-i="${el.dataset.i}">Salva</button>`);
+        <button class="btn primary wide" data-act="plan-grams-save" data-i="${el.dataset.i}">Salva</button>
+        <button class="btn ghost wide" data-act="plan-values" data-i="${el.dataset.i}">Correggi i valori del cibo</button>`);
     }
     case "plan-grams-save": {
       // la riga viene cercata per testo nel piano salvato: la posizione a schermo puo non coincidere
@@ -3564,7 +3574,7 @@ function act(a, el) {
       if (idx < 0 && target) idx = lines.findIndex((l) => foodGroup(foodKey(l)) === foodGroup(foodKey(target)));
       const g = val("#pg-g").replace(",", ".").trim();
       if (idx < 0 || !lines[idx] || !(+g > 0)) return toast("Inserisci i grammi");
-      lines[idx] = lines[idx].replace(/(\d+(?:[.,]\d+)?)(\s*)g\b/, `${g}$2g`);
+      lines[idx] = /(\d+(?:[.,]\d+)?)\s*g\b/.test(lines[idx]) ? lines[idx].replace(/(\d+(?:[.,]\d+)?)(\s*)g\b/, `${g}$2g`) : lines[idx].replace(/(,\s*bloccato)?$/i, `, ${g} g$1`);
       // se il cibo non e bloccato, chiedo subito: senza blocco il ricalcolo potrebbe toglierlo
       if (!/bloccat/i.test(lines[idx]) && confirm(`Bloccare ${lines[idx].replace(/,\s*[\d.,]+\s*g\b.*$/i, "")} a ${g} g per oggi? Cosi il ricalcolo non lo toglie.`)) lines[idx] = lines[idx] + ", bloccato";
       S.plannedDinner = lines.join("\n");
@@ -4352,6 +4362,7 @@ document.addEventListener("input", (e) => {
   if (e.target.id === "q-n") { const f = JSON.parse(dlg().dataset.food); $("#q-g").value = Math.round((num1(e.target.value) || 0) * f.piece); }
   if (e.target.id === "q-g" || e.target.id === "q-n") updateQtyPreview();
   if (e.target.id === "ed-qty") scaleEdit(e.target.value);
+  if (e.target.id === "pg-g") $("#pg-prev").innerHTML = valoriRiga(e.target.dataset.riga, e.target.value);
 });
 // editor del piatto composto: con il nome di un piatto gia salvato carica i suoi ingredienti, da modificare uno per uno
 function dishDialog(name) {
