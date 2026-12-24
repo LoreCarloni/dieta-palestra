@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v598";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v599";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -594,7 +594,8 @@ function refreshForecast() {
   }
   const t = totals(k), tg = targets(k);
   // la previsione di oggi si costruisce da sola all'apertura, senza premere Rigenera: solo se non l'hai modificata a mano e non ci sono righe bloccate
-  if (!future && k === todayKey() && !S.planManual) {
+  // una previsione vuota si ricostruisce sempre, anche se in un giorno precedente avevi spostato o tolto righe a mano
+  if (!future && k === todayKey() && (!S.planManual || !(S.plannedDinner || "").trim())) {
     const righeAttuali = (S.plannedDinner || "").split("\n").filter((l) => l.trim());
     // con righe bloccate la previsione si ricalcola come Rigenera: le bloccate e i preferiti restano, il resto si completa fino ai target
     const bloccate = righeAttuali.filter((l) => /bloccat/i.test(l));
