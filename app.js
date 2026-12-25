@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v605";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v606";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4715,6 +4715,23 @@ try {
     if (todayKey() >= "2026-12-24") { S.menu2412 = true; save(); }
   }
 } catch (e) { segnalaErrore("menu", e); }
+try {
+  // una volta sola: le voci "Alimento" del 25 dicembre prendono il nome e i valori dell'elenco incollato, il petto di pollo da 1 grammo esce
+  if (!S.fixAlimento2512 && S.profile && todayKey() === "2026-12-25") {
+    const meals = day("2026-12-25", true).meals;
+    const per = { 40: ["Gamberetti in salsa rosa", 4, 1, 2], 100: ["Tiramisù", 2, 10, 6], 150: ["Pandoro", 3, 17, 8], 30: ["Crema pasticcera", 1, 4, 1] };
+    day("2026-12-25").meals = meals.filter((m) => {
+      if (/^pollo, petto, cotto/i.test(m.name) && m.kcal < 5) return false;
+      return true;
+    });
+    day("2026-12-25").meals.forEach((m) => {
+      if (m.name === "Alimento" && per[Math.round(m.kcal)]) { const [n, p, c, f] = per[Math.round(m.kcal)]; m.name = n; m.p = p; m.c = c; m.f = f; m.est = true; }
+    });
+    const ms = day("2026-12-25").meals;
+    if (!ms.some((m) => /insalata russa/i.test(m.name))) ms.push({ id: uid(), slot: "cena", name: "Insalata russa", g: null, kcal: 70, p: 2, c: 6, f: 4, est: true });
+    S.fixAlimento2512 = true; save();
+  }
+} catch (e) { segnalaErrore("alimento2512", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
