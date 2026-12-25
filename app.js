@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v616";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v617";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -277,7 +277,8 @@ function consiglioGiornata(k, t, tg) {
     };
     prova([]);
     // mai cibi che portano i carboidrati oltre il target
-    const sta = (scelte) => { const piu = scelte.reduce((q, a) => q + a.c, 0); return piu <= 0 || c0 + piu <= tg.carbs; };
+    // e mai cibi in piu quando le calorie sono gia finite
+    const sta = (scelte) => { const piu = scelte.reduce((q, a) => q + a.c, 0), kpiu = scelte.reduce((q, a) => q + a.kcal, 0); return (piu <= 0 || c0 + piu <= tg.carbs) && (kpiu <= 0 || kc0 + kpiu <= tg.kcal + 50); };
     const provaSeSta = (scelte) => { if (sta(scelte)) prova(scelte); };
     usabili.forEach((a, x) => { provaSeSta([a]); for (let y = x + 1; y < usabili.length; y++) if (usabili[y].nome !== a.nome) provaSeSta([a, usabili[y]]); });
   }
