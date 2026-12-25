@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v603";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v605";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2546,7 +2546,11 @@ function grabMacro(line, key) {
   const after = line.match(new RegExp(`${w}\\s*[:=]?\\s*(?:circa\\s+)?(\\d+(?:[.,]\\d+)?)`, "i"));
   if (after) return num1(after[1]);
   const before = line.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:g|gr|grammi|grammo)?\\s*(?:di\\s+)?${w}`, "i"));
-  return before ? num1(before[1]) : null;
+  if (before) return num1(before[1]);
+  // sigle maiuscole della scheda: P proteine, C carboidrati, G grassi
+  const sigla = { p: "P", c: "C", f: "G" }[key];
+  const sg = line.match(new RegExp(`\\b${sigla}\\s*(\\d+(?:[.,]\\d+)?)`));
+  return sg ? num1(sg[1]) : null;
 }
 const NEWLINES = new RegExp("[\\r\\n" + String.fromCharCode(8232, 8233) + "]+");
 // un cibo che non e nel database ma che hai gia mangiato (per esempio "Orata impanata, 200 grammi"): valori presi dal diario, in proporzione ai grammi
@@ -2604,7 +2608,7 @@ function parseDiary(text) {
     const nameOnly = line.split(/[,:(]/)[0].replace(/\b(circa|una|un|uno|mezza|mezzo|porzione|piatto|di|da)\b/gi, "").replace(/\d+(?:[.,]\d+)?\s*%?|%/g, "").trim();
     // "Calorie", "Proteine", "Grassi" ecc. sono intestazioni dei macro, non alimenti: non vanno cercati nel database
     const MACRO_LABEL = /^(calorie|kcal|energia|proteine|carboidrati|carbo|grassi|lipidi|macro|valori|totale|p|c|g|f)$/i;
-    const dbHit = !k && !MACRO_LABEL.test(nameOnly.trim()) && /^[A-Za-zÀ-ÿ]{3,}/.test(nameOnly) ? (searchFoods(nameOnly).find((x) => !x.perServing) || favHitCached(nameOnly)) : null;
+    const dbHit = !k && !MACRO_LABEL.test(nameOnly.trim()) && !/^(proteine|carboidrati|carbo|grassi|lipidi|calorie|kcal|energia)\b/i.test(line) && /^[A-Za-zÀ-ÿ]{3,}/.test(nameOnly) ? (searchFoods(nameOnly).find((x) => !x.perServing) || favHitCached(nameOnly)) : null;
     const gramLine = line.match(/(\d+(?:[.,]\d+)?)\s*g\b(?!\s*di\b)/i);
     const dbG = dbHit ? (gramLine ? num1(gramLine[1]) : /porzione/i.test(line) ? dbHit.portion : null) : null;
     if (dbHit && dbG) {
@@ -2617,6 +2621,9 @@ function parseDiary(text) {
       if (h) { items.push(h); return; }
     }
     if (!k) {
+      // una riga con solo il nome (senza macro) apre un nuovo alimento, anche dopo altri alimenti
+      const haMacroRiga = ["p", "c", "f"].some((key) => grabMacro(line, key) !== null);
+      if (!haMacroRiga && !/^\d/.test(line) && /[A-Za-zÀ-ÿ]{3,}/.test(line) && !/^(calorie|kcal|energia|proteine|carboidrati|carbo|grassi|lipidi|macro|valori|totale)\b/i.test(line)) { pendingName = line.replace(/[,:]\s*$/, "").trim(); return; }
       // riga di sola descrizione dei macro: appartiene all'alimento precedente
       const last = items[items.length - 1];
       if (last) ["p", "c", "f"].forEach((key) => { const v = grabMacro(line, key); if (v !== null && !last.hasMacro[key]) { last[key] = v; last.hasMacro[key] = true; } });
@@ -2625,7 +2632,15 @@ function parseDiary(text) {
     }
     const colon = line.indexOf(":");
     let name = (colon > 0 && colon < k.index ? line.slice(0, colon) : line.slice(0, k.index).replace(/\bcirca\b.*$/i, "")).replace(/[,\s\-–]+$/, "").trim();
-    name = name.replace(/\s*\(.*$/, "").replace(/\s+\d+(?:[.,]\d+)?\s*g\b.*$/i, "").trim() || pendingName || "Alimento";
+    name = name.replace(/\s*\(.*$/, "").replace(/\s+\d+(?:[.,]\d+)?\s*g\b.*$/i, "").trim();
+    // una riga solo con calorie e macro, dopo un alimento gia letto: sono le calorie di quell'alimento, non ne creo un altro
+    if (!name && !pendingName && items.length) {
+      const prev = items[items.length - 1];
+      prev.kcal = num1(k[1]);
+      ["p", "c", "f"].forEach((key) => { const v = grabMacro(line.slice(k.index), key); if (v !== null) { prev[key] = v; prev.hasMacro[key] = true; } });
+      return;
+    }
+    name = name || pendingName || "Alimento";
     if (/^(calorie|kcal|energia|proteine|carboidrati|carbo|grassi|lipidi|macro|valori|totale)$/i.test(name)) {
       // intestazione di un'altra riga: se prima c'era il nome dell'alimento, le calorie vanno a lui; altrimenti i macro vanno al precedente
       if (!items.length && pendingName) {
