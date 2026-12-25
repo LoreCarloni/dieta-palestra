@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v610";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v611";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4730,6 +4730,19 @@ try {
     S.fixAlimento2512c = true; save();
   }
 } catch (e) { segnalaErrore("alimento2512b", e); }
+try {
+  // una volta sola: l'olio da 20 grammi di oggi entra nell'insalata di mare, che era gia condita
+  if (!S.fixOlio2512 && S.profile && todayKey() === "2026-12-25") {
+    const ms = day("2026-12-25", true).meals;
+    const olio = ms.find((m) => /^olio di oliva$/i.test(m.name) && Math.round(m.kcal) === 180);
+    const insal = ms.find((m) => /^insalata di mare$/i.test(m.name));
+    if (olio && insal) {
+      insal.kcal += olio.kcal; insal.f += olio.f; insal.p += olio.p; insal.c += olio.c; insal.est = true;
+      day("2026-12-25").meals = day("2026-12-25").meals.filter((m) => m.id !== olio.id);
+    }
+    S.fixOlio2512 = true; save();
+  }
+} catch (e) { segnalaErrore("olio2512", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
