@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v607";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v608";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4715,6 +4715,19 @@ try {
     if (todayKey() >= "2026-12-24") { S.menu2412 = true; save(); }
   }
 } catch (e) { segnalaErrore("menu", e); }
+try {
+  // una volta sola, solo sulle voci gia presenti: "Alimento" con 40, 100, 150 o 30 calorie prende nome e valori dell'elenco del 25 dicembre; il petto di pollo da 1 caloria esce
+  if (!S.fixAlimento2512b && S.profile && todayKey() === "2026-12-25") {
+    const ms = day("2026-12-25", true).meals;
+    const per = { 40: ["Gamberetti in salsa rosa", 4, 1, 2], 100: ["Tiramisù", 2, 10, 6], 150: ["Pandoro", 3, 17, 8], 30: ["Crema pasticcera", 1, 4, 1] };
+    day("2026-12-25").meals = ms.filter((m) => !(/^pollo, petto, cotto/i.test(m.name) && m.kcal < 5));
+    day("2026-12-25").meals.forEach((m) => {
+      const v = m.name === "Alimento" ? per[Math.round(m.kcal)] : null;
+      if (v) { m.name = v[0]; m.p = v[1]; m.c = v[2]; m.f = v[3]; m.est = true; }
+    });
+    S.fixAlimento2512b = true; save();
+  }
+} catch (e) { segnalaErrore("alimento2512b", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
