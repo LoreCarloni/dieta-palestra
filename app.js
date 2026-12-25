@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v608";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v609";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4725,6 +4725,8 @@ try {
       const v = m.name === "Alimento" ? per[Math.round(m.kcal)] : null;
       if (v) { m.name = v[0]; m.p = v[1]; m.c = v[2]; m.f = v[3]; m.est = true; }
     });
+    // l'insalata russa si aggiunge solo se non c'e gia una voce con quel nome
+    if (!day("2026-12-25").meals.some((m) => /insalata russa/i.test(m.name))) day("2026-12-25").meals.push({ id: uid(), slot: "cena", name: "Insalata russa", g: null, kcal: 70, p: 2, c: 6, f: 4, est: true });
     S.fixAlimento2512b = true; save();
   }
 } catch (e) { segnalaErrore("alimento2512b", e); }
