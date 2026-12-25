@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v615";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v616";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4769,6 +4769,14 @@ try {
     S.fixGrammi2512 = true; save();
   }
 } catch (e) { segnalaErrore("grammi2512", e); }
+try {
+  // una volta sola: Bicerin del 25 dicembre, bicchierino da 90 grammi con uno shot di rum (stima)
+  if (!S.fixBicerin2512 && S.profile && S.days && S.days["2026-12-25"]) {
+    const b = S.days["2026-12-25"].meals.find((m) => /^bicerin/i.test(m.name) && !m.g);
+    if (b) { b.g = 90; b.kcal = 230; b.p = 2; b.c = 20; b.f = 9; b.est = true; }
+    S.fixBicerin2512 = true; save();
+  }
+} catch (e) { segnalaErrore("bicerin2512", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
