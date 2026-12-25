@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v614";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v615";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4754,6 +4754,21 @@ try {
     S.fixGamberetti2512b = true; save();
   }
 } catch (e) { segnalaErrore("gamberetti2512", e); }
+try {
+  // una volta sola: nell'elenco del 25 dicembre i numeri erano grammi, non calorie
+  if (!S.fixGrammi2512 && S.profile && S.days && S.days["2026-12-25"]) {
+    // nome, numero scritto, calorie, proteine, carboidrati, grassi (stime)
+    const per = [["insalata russa", 70, 170, 2, 6, 15], ["tiramisù", 100, 290, 6, 30, 16], ["pandoro", 150, 615, 12, 75, 30], ["crema pasticcera", 30, 45, 1, 6, 2], ["champagne", 60, 46, 0, 1, 0]];
+    S.days["2026-12-25"].meals.forEach((m) => {
+      const n = m.name.trim().toLowerCase();
+      const v = per.find((x) => x[0] === n && Math.round(m.kcal) === x[1]);
+      if (v) { m.g = v[1]; m.kcal = v[2]; m.p = v[3]; m.c = v[4]; m.f = v[5]; m.est = true; }
+      // l'insalata di mare ha gia dentro l'olio: aggiungo solo il peso
+      if (n === "insalata di mare" && !m.g) m.g = 80;
+    });
+    S.fixGrammi2512 = true; save();
+  }
+} catch (e) { segnalaErrore("grammi2512", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
