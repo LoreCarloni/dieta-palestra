@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v612";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v613";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4744,11 +4744,11 @@ try {
   }
 } catch (e) { segnalaErrore("olio2512", e); }
 try {
-  // una volta sola: 100 grammi di gamberetti in salsa rosa, con la maionese nella salsa (stima)
-  if (!S.fixGamberetti2512 && S.profile && todayKey() === "2026-12-25") {
+  // una volta sola: 40 grammi di gamberetti in salsa rosa (stima)
+  if (!S.fixGamberetti2512b && S.profile && todayKey() === "2026-12-25") {
     const g = day("2026-12-25", true).meals.find((m) => /^gamberetti in salsa rosa$/i.test(m.name));
-    if (g) { g.g = 100; g.kcal = 180; g.p = 14; g.c = 4; g.f = 12; g.est = true; }
-    S.fixGamberetti2512 = true; save();
+    if (g) { g.g = 40; g.kcal = 73; g.p = 5; g.c = 2; g.f = 5; g.est = true; }
+    S.fixGamberetti2512b = true; save();
   }
 } catch (e) { segnalaErrore("gamberetti2512", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
