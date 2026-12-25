@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v613";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v614";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2849,6 +2849,7 @@ function qtyDialog(f, slot) {
     <div class="field"><label for="q-pz">Quanti ne mangi uguali (es. 3 bicchieri)</label><input id="q-pz" type="text" inputmode="numeric" value="1"></div>
     <div id="q-prev" class="preview"></div>
     ${pastoField("q-pasto", slotFor(slot, f.name))}
+    <label class="check"><input id="q-fav" type="checkbox"${(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim()) ? " checked" : ""}> Aggiungi ai miei preferiti</label>
     <button class="btn primary wide" data-act="save-food">${T("Aggiungi", "Add")}</button>`);
   dlg().dataset.food = JSON.stringify(f);
   dlg().dataset.slot = slot;
@@ -3141,6 +3142,8 @@ function act(a, el) {
       const pz = Math.min(20, Math.max(1, Math.round(num1(val("#q-pz")) || 1)));
       for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: pastoScelto("q-pasto") || slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
       togliBloccataMangiata(f.name, k);
+      // il tasto preferiti: se spuntato e non ancora in lista, il cibo va nei preferiti
+      if ($("#q-fav") && $("#q-fav").checked && !(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim())) { S.favFoods = S.favFoods || []; S.favFoods.push(f.name); }
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
     case "custom-food": dlg().dataset.slot = "giorno"; return customFoodDialog();
