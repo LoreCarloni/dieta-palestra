@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v617";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v618";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2633,7 +2633,7 @@ function parseDiary(text) {
     }
     const colon = line.indexOf(":");
     let name = (colon > 0 && colon < k.index ? line.slice(0, colon) : line.slice(0, k.index).replace(/\bcirca\b.*$/i, "")).replace(/[,\s\-–]+$/, "").trim();
-    name = name.replace(/\s*\(.*$/, "").replace(/\s+\d+(?:[.,]\d+)?\s*g\b.*$/i, "").trim();
+    name = name.replace(/\s*\(.*$/, "").replace(/\s+\d+(?:[.,]\d+)?\s*g\b.*$/i, "").replace(/[\s,;:-]+$/, "").trim();
     // una riga solo con calorie e macro, dopo un alimento gia letto: sono le calorie di quell'alimento, non ne creo un altro
     if (!name && !pendingName && items.length) {
       const prev = items[items.length - 1];
