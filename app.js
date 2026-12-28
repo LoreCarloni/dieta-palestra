@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v625";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v626";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4899,6 +4899,17 @@ try {
     S.fixWeetabix = true; save();
   }
 } catch (e) { segnalaErrore("weetabix", e); }
+try {
+  // una volta sola, solo il 28 dicembre: 300 grammi di albume strapazzato, meta a pranzo e meta a cena con le verdure
+  if (!S.fixAlbume2812 && S.profile && todayKey() === "2026-12-28") {
+    if (!((S.days[todayKey()] || {}).meals || []).some((m) => /albume/i.test(m.name))) {
+      const altre = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && !(/^albume/i.test(l.trim()) && !/bloccat/i.test(l)));
+      S.plannedDinner = [...altre, "Albume (pranzo), 150 g, bloccato", "Albume (cena), 150 g, bloccato"].join("\n");
+      S.planManual = false;
+    }
+    S.fixAlbume2812 = true; save();
+  }
+} catch (e) { segnalaErrore("albume2812", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
