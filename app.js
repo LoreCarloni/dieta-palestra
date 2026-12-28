@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v629";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v630";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4943,6 +4943,13 @@ try {
     S.fixPangrattato = true; save();
   }
 } catch (e) { segnalaErrore("pangrattato", e); }
+try {
+  // una volta sola: un Weetabix pesa 21 grammi; la porzione dello schema sono 2 pezzi
+  if (!S.fixWeetabix21 && S.profile) {
+    (S.customFoods || []).forEach((x) => { if (/weetabix/i.test(x.name)) { x.piece = 21; x.portion = 42; S.favGrams = S.favGrams || {}; S.favGrams[x.name] = 42; } });
+    S.fixWeetabix21 = true; save();
+  }
+} catch (e) { segnalaErrore("weetabix21", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
