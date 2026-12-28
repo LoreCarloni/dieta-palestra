@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v618";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v619";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4778,6 +4778,21 @@ try {
     S.fixBicerin2512 = true; save();
   }
 } catch (e) { segnalaErrore("bicerin2512", e); }
+try {
+  // una volta sola: Barilla Protein+ con i valori letti sulla confezione, per 100 g di pasta cruda
+  if (!S.fixBarillaProtein && S.profile) {
+    const e = { kcal: 354, p: 20, c: 63, f: 1.7 };
+    const suo = (n) => /protein\s*(\+|plus)/i.test(n || "") && /barilla|pasta|fusilli|spaghetti|penne/i.test(n);
+    (S.customFoods || []).forEach((x) => { if (suo(x.name)) Object.assign(x, e); });
+    Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
+      if (!suo(m.name) || !m.g) return;
+      ["kcal", "p", "c", "f"].forEach((k) => { m[k] = (e[k] * m.g) / 100; });
+      if (m.ref) Object.assign(m.ref, e);
+      if (m.fonte) Object.assign(m.fonte, e);
+    }));
+    S.fixBarillaProtein = true; save();
+  }
+} catch (e) { segnalaErrore("barillaProtein", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
