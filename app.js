@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v624";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v625";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -255,7 +255,7 @@ function consiglioGiornata(k, t, tg) {
   const nomeRiga = (l) => norm(nomeBaseRiga(l.replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, ""))).trim();
   // cibi dello schema del medico: nome, grammi minimi e massimi, passo, preferenza (piu basso = prima)
   const aggiunte = [];
-  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 300, 50, 20], ["Pane integrale", 30, 80, 10, 0], ["Gallette di riso", 20, 40, 10, 5], ["Fiocchi d'avena", 20, 40, 10, 5], ["Banana", 80, 120, 20, 0], ["Olio di oliva", 5, 15, 5, 3], ["Parmigiano Reggiano", 10, 20, 5, 10]].forEach(([nome, min, max, passo, costo]) => {
+  [["JUST WHEY", 10, 30, 5, 0], ["Yogurt greco 0%", 100, 200, 50, 5], ["Albume", 100, 200, 50, 20], ["Pane integrale", 30, 80, 10, 0], ["Gallette di riso", 20, 40, 10, 5], ["Fiocchi d'avena", 20, 40, 10, 5], ["Banana", 80, 120, 20, 0], ["Olio di oliva", 5, 15, 5, 3], ["Parmigiano Reggiano", 10, 20, 5, 10]].forEach(([nome, min, max, passo, costo]) => {
     if (rifiutato(nome) || escluso(nome, k) || (nome === "Banana" && fruttaGia)) return;
     // se il cibo e gia in previsione, il consiglio ne cambia i grammi invece di aggiungerne un altro
     const j = righe.findIndex((l) => nomeRiga(l) === norm(nome).trim() || (/^olio/i.test(nome) && /^olio/i.test(l)));
@@ -1570,7 +1570,7 @@ function pianoDalMedico(blockedText, planText, k) {
 function bilancia(righe, fisse, k) {
   // cibo, grammi minimi e massimi, passo, puo sparire
   const LIMITI = [
-    [/^olio/i, 5, 15, 5, true], [/whey/i, 10, 30, 5, true], [/^yogurt/i, 150, 200, 50, false], [/albume/i, 100, 300, 50, true],
+    [/^olio/i, 5, 15, 5, true], [/whey/i, 10, 30, 5, true], [/^yogurt/i, 150, 200, 50, false], [/albume/i, 100, 200, 50, true], // il dottore indica 200 ml
     [/avena/i, 20, 40, 10, true], [/^(pasta|riso)/i, 50, 100, 10, false], [/patate/i, 100, 275, 25, true], [/pane/i, 30, 80, 10, true],
     [/banana/i, 80, 120, 20, true], [/fiocchi (cremosi|di latte)/i, 100, 200, 25, true],
     [/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|cotolett/i, 100, 200, 10, false],
