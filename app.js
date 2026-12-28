@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v622";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v623";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4809,7 +4809,7 @@ try {
   if (!S.fixPrefMedico && S.profile) {
     S.favFoods = S.favFoods || []; S.customFoods = S.customFoods || [];
     // come lo riconosco, nome da aggiungere, valori se manca
-    [[/weetabix/i, "Weetabix", { kcal: 362, p: 12, c: 69, f: 2, portion: 38 }],
+    [[/weetabix/i, "Weetabix"], // solo i valori scansionati, nessuna stima
      [/orata.*impanat/i, "Orata impanata", { kcal: 215, p: 14, c: 14, f: 11, portion: 193 }],
      [/cotoletta.*pollo/i, "Cotoletta di pollo impanata", { kcal: 220, p: 19, c: 13, f: 10, portion: 150 }],
      [/cotoletta.*tacchino/i, "Cotoletta di tacchino", { kcal: 210, p: 20, c: 13, f: 9, portion: 150 }],
@@ -4825,6 +4825,15 @@ try {
     S.fixPrefMedico = true; save();
   }
 } catch (e) { segnalaErrore("prefMedico", e); }
+try {
+  // una volta sola: via la stima del Weetabix, restano solo i valori del codice a barre
+  if (!S.fixWeetabix && S.profile) {
+    S.customFoods = (S.customFoods || []).filter((x) => !(/^weetabix$/i.test(x.name) && x.kcal === 362 && !x.barcode));
+    const suo = S.customFoods.find((x) => /weetabix/i.test(x.name) && x.barcode) || S.customFoods.find((x) => /weetabix/i.test(x.name));
+    if (suo) S.favFoods = [...new Set((S.favFoods || []).map((n) => (/^weetabix$/i.test(n) ? suo.name : n)))];
+    S.fixWeetabix = true; save();
+  }
+} catch (e) { segnalaErrore("weetabix", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
