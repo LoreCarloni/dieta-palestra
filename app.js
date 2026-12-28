@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v620";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v621";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4796,6 +4796,14 @@ try {
     S.fixBarillaProtein = true; save();
   }
 } catch (e) { segnalaErrore("barillaProtein", e); }
+try {
+  // una volta sola: il pane di segale Trevisan nei preferiti, se non c'e gia un pane di segale
+  if (!S.fixSegaleFav && S.profile) {
+    S.favFoods = S.favFoods || [];
+    if (!S.favFoods.some((n) => /segale/i.test(n))) S.favFoods.push("Pane alla segale integrale (Trevisan)");
+    S.fixSegaleFav = true; save();
+  }
+} catch (e) { segnalaErrore("segaleFav", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
