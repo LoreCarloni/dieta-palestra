@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v628";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v629";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4933,6 +4933,16 @@ try {
     S.fixNomiCirca = true; save();
   }
 } catch (e) { segnalaErrore("nomiCirca", e); }
+try {
+  // una volta sola: il dietologo fa contare 15 grammi di pangrattato a cotoletta; la ricetta di famiglia ne contava circa 5
+  if (!S.fixPangrattato && S.profile) {
+    const e = { kcal: 160, p: 23, c: 9, f: 4, portion: 130 };
+    const suo = (n) => /^cotoletta di tacchino \(come/i.test(String(n || "").trim());
+    (S.customFoods || []).forEach((x) => { if (suo(x.name)) Object.assign(x, e); });
+    ((S.days[todayKey()] || {}).meals || []).forEach((m) => { if (suo(m.name) && m.g) ["kcal", "p", "c", "f"].forEach((c) => { m[c] = (e[c] * m.g) / 100; }); });
+    S.fixPangrattato = true; save();
+  }
+} catch (e) { segnalaErrore("pangrattato", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
