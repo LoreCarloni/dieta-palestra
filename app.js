@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v627";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v628";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1551,7 +1551,7 @@ function pianoDalMedico(blockedText, planText, k) {
     kc -= (uno.kcal * g) / 100; pr -= (uno.p * g) / 100; cb -= (uno.c * g) / 100;
   };
   if (!fatto("colazione")) { if (!haGia(/yogurt/i)) metti("Yogurt greco 0%", "colazione", 150, 150); if (!haGia(/avena/i)) metti("Fiocchi d'avena", "colazione", 30, 20); }
-  if (!fatto("pranzo") && !haGia(/pasta/i)) { metti("Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
+  if (!fatto("pranzo") && !haGia(/pasta/i)) { metti((S.favFoods || []).find((n) => /pasta/i.test(n) && /protein/i.test(n) && (parseDiary(`${n}, 100 g`)[0] || {}).kcal > 0) || "Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
   const secondo = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i; // gia mangiato: la cena non si ripropone
   if (!fatto("cena") && !meals.some((m) => secondo.test(m.name)) && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
     // se il pesce lo mangi impanato (preferiti o cibi salvati), propongo quello e non orata o branzino al naturale
@@ -1583,7 +1583,7 @@ function bilancia(righe, fisse, k) {
   const fermi = [], voci = [];
   const aggiungi = (l, nuova) => {
     const m = l.match(/^(.*?),\s*(\d+)\s*g$/);
-    const lim = m && !/\+|\scon\s/i.test(m[1]) && LIMITI.find(([re]) => re.test(m[1]));
+    const lim = m && !/\s\+\s|\scon\s/i.test(m[1]) && LIMITI.find(([re]) => re.test(m[1]));
     if (!lim) return fermi.push(l);
     const [, min, max, passo, via] = lim, uno = somma(`${m[1].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/i, "")}, 100 g`);
     if (!(uno.kcal > 0)) return nuova ? null : fermi.push(l);
@@ -1594,6 +1594,7 @@ function bilancia(righe, fisse, k) {
   righe.forEach((l) => aggiungi(l, false));
   // se mancano, si possono aggiungere proteine in polvere e un olio
   const tutte = [...fisse, ...righe];
+  if (!tutte.some((l) => /albume/i.test(l)) && !rifiutato("Albume") && !escluso("Albume", k)) aggiungi("Albume (spuntino), 100 g", true);
   if (!tutte.some((l) => /whey/i.test(l)) && !rifiutato("JUST WHEY") && !escluso("JUST WHEY", k)) aggiungi("JUST WHEY (spuntino), 10 g", true);
   if (!tutte.some((l) => /^olio/i.test(l)) && !rifiutato("Olio di oliva") && !escluso("Olio di oliva", k)) aggiungi("Olio di oliva (cena), 10 g", true);
   fermi.map(somma).forEach((x) => { base.kcal += x.kcal; base.p += x.p; base.c += x.c; base.f += x.f; });
@@ -4922,6 +4923,16 @@ try {
     S.fixAlbume2812 = true; save();
   }
 } catch (e) { segnalaErrore("albume2812", e); }
+try {
+  // una volta sola: ", circa" in coda a un nome lo faceva leggere come un altro cibo; lo yogurt ripetuto ogni giorno e di 150 grammi
+  if (!S.fixNomiCirca && S.profile) {
+    const pulito = (n) => String(n || "").replace(/,\s*circa$/i, "");
+    [...(S.customFoods || []), ...Object.values(S.days || {}).flatMap((d) => d.meals || [])].forEach((x) => { x.name = pulito(x.name); });
+    S.favFoods = (S.favFoods || []).map(pulito);
+    (S.dailyAuto || []).forEach((m) => { if (/^yogurt/i.test(m.name) && m.g && m.g !== 150) { const r = 150 / m.g; ["kcal", "p", "c", "f"].forEach((c) => { m[c] *= r; }); m.g = 150; } });
+    S.fixNomiCirca = true; save();
+  }
+} catch (e) { segnalaErrore("nomiCirca", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
