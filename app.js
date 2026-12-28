@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v623";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v624";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -602,7 +602,7 @@ function refreshForecast() {
     const bloccate = righeAttuali.filter((l) => /bloccat/i.test(l));
     const base = righeAttuali.filter((l) => (/bloccat/i.test(l) || rigaPreferita(l)) && !albumeSoloVecchio(l));
     // i preferiti (yogurt, JUST WHEY e simili) restano sempre: il resto si ricalcola
-    const nuova = [...base, ...autoPlan(bloccate.join("\n"), base.join("\n"), k).split("\n").filter((l) => l.trim() && !base.includes(l))];
+    const nuova = S.dieta !== false ? previsioneBilanciata(k) : [...base, ...autoPlan(bloccate.join("\n"), base.join("\n"), k).split("\n").filter((l) => l.trim() && !base.includes(l))];
     if (nuova.join("\n") !== righeAttuali.join("\n") && nuova.length) { S.plannedDinner = nuova.join("\n"); S.autoLines = nuova; S.autoAll = nuova; save(); }
   }
   // gia oltre il target di oggi: la previsione non propone altro, tolgo le righe non bloccate (le bloccate restano)
@@ -1565,6 +1565,65 @@ function pianoDalMedico(blockedText, planText, k) {
   const frutta = /banana|cach[iì]|kaki|mela|pera|arancia|kiwi|frutt/i;
   if (cb >= 10 && !haGia(frutta) && !meals.some((m) => frutta.test(m.name))) metti("Banana", "spuntino", 80, 40);
   return out.join("\n");
+}
+// regola i grammi delle righe non bloccate perche la giornata arrivi ai macros: senza superare calorie e carboidrati
+function bilancia(righe, fisse, k) {
+  // cibo, grammi minimi e massimi, passo, puo sparire
+  const LIMITI = [
+    [/^olio/i, 5, 15, 5, true], [/whey/i, 10, 30, 5, true], [/^yogurt/i, 150, 200, 50, false], [/albume/i, 100, 300, 50, true],
+    [/avena/i, 20, 40, 10, true], [/^(pasta|riso)/i, 50, 100, 10, false], [/patate/i, 100, 275, 25, true], [/pane/i, 30, 80, 10, true],
+    [/banana/i, 80, 120, 20, true], [/fiocchi (cremosi|di latte)/i, 100, 200, 25, true],
+    [/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|cotolett/i, 100, 200, 10, false],
+  ];
+  const t = totals(k), tg = targets(k);
+  const somma = (l) => parseDiary(l.replace(/,?\s*bloccato\b/ig, "")).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  const base = fisse.map(somma).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: t.kcal, p: t.p, c: t.c, f: t.f });
+  const fermi = [], voci = [];
+  const aggiungi = (l, nuova) => {
+    const m = l.match(/^(.*?),\s*(\d+)\s*g$/);
+    const lim = m && !/\+/.test(m[1]) && LIMITI.find(([re]) => re.test(m[1]));
+    if (!lim) return fermi.push(l);
+    const [, min, max, passo, via] = lim, uno = somma(`${m[1].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/i, "")}, 100 g`);
+    if (!(uno.kcal > 0)) return nuova ? null : fermi.push(l);
+    const valori = via ? [0] : [];
+    for (let g = min; g <= max; g += passo) valori.push(g);
+    voci.push({ testa: m[1], uno, valori, g: nuova ? 0 : Math.min(max, Math.max(min, +m[2])) });
+  };
+  righe.forEach((l) => aggiungi(l, false));
+  // se mancano, si possono aggiungere proteine in polvere e un olio
+  const tutte = [...fisse, ...righe];
+  if (!tutte.some((l) => /whey/i.test(l)) && !rifiutato("JUST WHEY") && !escluso("JUST WHEY", k)) aggiungi("JUST WHEY (spuntino), 10 g", true);
+  if (!tutte.some((l) => /^olio/i.test(l)) && !rifiutato("Olio di oliva") && !escluso("Olio di oliva", k)) aggiungi("Olio di oliva (cena), 10 g", true);
+  fermi.map(somma).forEach((x) => { base.kcal += x.kcal; base.p += x.p; base.c += x.c; base.f += x.f; });
+  const voto = () => {
+    const x = voci.reduce((a, v) => ({ kcal: a.kcal + (v.uno.kcal * v.g) / 100, p: a.p + (v.uno.p * v.g) / 100, c: a.c + (v.uno.c * v.g) / 100, f: a.f + (v.uno.f * v.g) / 100 }), { ...base });
+    // anche un decimo sopra farebbe sparire una riga: il limite sta mezzo punto sotto il target
+    return (x.kcal > tg.kcal - 0.5 ? 1000 + (x.kcal - tg.kcal) * 20 : tg.kcal - x.kcal) + Math.max(0, tg.protein - x.p) * 12 + Math.max(0, x.p - tg.protein) * 2
+      + (x.c > tg.carbs - 0.5 ? 1000 + (x.c - tg.carbs) * 100 : (tg.carbs - x.c) * 3) + Math.abs(tg.fat - x.f) * 8;
+  };
+  // provo a cambiare uno o due cibi alla volta finche il risultato migliora
+  for (let giro = 0; giro < 60; giro++) {
+    let best = voto(), mossa = null;
+    for (let i = 0; i < voci.length; i++) for (const a of voci[i].valori) {
+      const prima = voci[i].g; voci[i].g = a;
+      let v = voto(); if (v < best - 0.01) { best = v; mossa = [[i, a]]; }
+      for (let j = i + 1; j < voci.length; j++) for (const b of voci[j].valori) {
+        const q = voci[j].g; voci[j].g = b; v = voto(); if (v < best - 0.01) { best = v; mossa = [[i, a], [j, b]]; } voci[j].g = q;
+      }
+      voci[i].g = prima;
+    }
+    if (!mossa) break;
+    mossa.forEach(([i, g]) => { voci[i].g = g; });
+  }
+  return [...fermi, ...voci.filter((v) => v.g > 0).map((v) => `${v.testa}, ${v.g} g`)];
+}
+// previsione di oggi secondo lo schema: le bloccate restano, le altre si regolano sui macros
+function previsioneBilanciata(k) {
+  const righe = (S.plannedDinner || "").split("\n").filter((l) => l.trim());
+  const fisse = righe.filter((l) => /bloccat/i.test(l));
+  const pref = righe.filter((l) => !/bloccat/i.test(l) && rigaPreferita(l) && !albumeSoloVecchio(l));
+  const gen = pianoDalMedico(fisse.join("\n"), pref.join("\n"), k).split("\n").filter((l) => l.trim() && !pref.includes(l));
+  return [...fisse, ...bilancia([...pref, ...gen], fisse, k)];
 }
 function autoPlan(blockedText = "", planText = "", k = todayKey()) {
   if (S.dieta !== false) return pianoDalMedico(blockedText, planText, k);
@@ -3660,6 +3719,12 @@ function act(a, el) {
       return customFoodDialog(nm);
     }
     case "plan-regen": {
+      if (S.dieta !== false && (view.date || todayKey()) === todayKey()) {
+        const gK = todayKey(); if (S.escluseRigenera?.[gK]?.length && S.escluseGiorno?.[gK]) { S.escluseGiorno[gK] = S.escluseGiorno[gK].filter((n) => !S.escluseRigenera[gK].includes(n)); S.escluseRigenera[gK] = []; }
+        const righe = previsioneBilanciata(gK);
+        S.plannedDinner = righe.join("\n"); S.autoLines = righe; S.autoAll = righe; S.planManual = false; S.autoForecast = true; S.forecastSnap = null;
+        save(); render(); toast("Previsione rigenerata"); break;
+      }
       { const gR = view.date || todayKey(); const tolti = (S.escluseRigenera || {})[gR] || []; if (S.escluseGiorno && S.escluseGiorno[gR] && tolti.length) { const da = [...tolti]; S.escluseGiorno[gR] = S.escluseGiorno[gR].filter((n, i, a) => { const j = da.indexOf(n); if (j >= 0) { da.splice(j, 1); return false; } return true; }); } if (S.escluseRigenera) delete S.escluseRigenera[gR]; }
       // dopo Rigenera la previsione resta com'e: non si chiude da sola
       // le righe bloccate restano come le hai scritte (stessi grammi), anche dopo Rigenera
