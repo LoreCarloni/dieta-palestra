@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v626";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v627";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -560,7 +560,9 @@ function conLeBloccate(fn) {
   const prima = righeBloccate();
   fn();
   const ora = new Set(righeBloccate());
-  const perse = prima.filter((l) => !ora.has(l));
+  // lo yogurt da solo non torna se e gia abbinato al whey
+  const abbinato = [...ora].some((o) => /yogurt.* con .*whey/i.test(o));
+  const perse = prima.filter((l) => !ora.has(l) && !(abbinato && /yogurt/i.test(l)));
   if (!perse.length) return;
   S.plannedDinner = [...(S.plannedDinner || "").split("\n").filter((x) => x.trim()), ...perse].join("\n");
   save();
@@ -1548,7 +1550,7 @@ function pianoDalMedico(blockedText, planText, k) {
     out.push(`${nome}${pasto ? ` (${pasto})` : ""}, ${g} g`);
     kc -= (uno.kcal * g) / 100; pr -= (uno.p * g) / 100; cb -= (uno.c * g) / 100;
   };
-  if (!fatto("colazione") && !haGia(/yogurt/i)) { metti("Yogurt greco 0%", "colazione", 200, 150); metti("Fiocchi d'avena", "colazione", 30, 20); }
+  if (!fatto("colazione")) { if (!haGia(/yogurt/i)) metti("Yogurt greco 0%", "colazione", 150, 150); if (!haGia(/avena/i)) metti("Fiocchi d'avena", "colazione", 30, 20); }
   if (!fatto("pranzo") && !haGia(/pasta/i)) { metti("Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
   const secondo = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i; // gia mangiato: la cena non si ripropone
   if (!fatto("cena") && !meals.some((m) => secondo.test(m.name)) && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
@@ -1570,7 +1572,7 @@ function pianoDalMedico(blockedText, planText, k) {
 function bilancia(righe, fisse, k) {
   // cibo, grammi minimi e massimi, passo, puo sparire
   const LIMITI = [
-    [/^olio/i, 5, 15, 5, true], [/whey/i, 10, 30, 5, true], [/^yogurt/i, 150, 200, 50, false], [/albume/i, 100, 200, 50, true], // il dottore indica 200 ml
+    [/^olio/i, 5, 15, 5, true], [/whey/i, 10, 30, 5, true], [/^yogurt/i, 150, 150, 50, false], [/albume/i, 100, 200, 50, true], // il dottore indica 200 ml
     [/avena/i, 20, 40, 10, true], [/^(pasta|riso)/i, 50, 100, 10, false], [/patate/i, 100, 275, 25, true], [/pane/i, 30, 80, 10, true],
     [/banana/i, 80, 120, 20, true], [/fiocchi (cremosi|di latte)/i, 100, 200, 25, true],
     [/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|cotolett/i, 100, 200, 10, false],
@@ -1581,7 +1583,7 @@ function bilancia(righe, fisse, k) {
   const fermi = [], voci = [];
   const aggiungi = (l, nuova) => {
     const m = l.match(/^(.*?),\s*(\d+)\s*g$/);
-    const lim = m && !/\+/.test(m[1]) && LIMITI.find(([re]) => re.test(m[1]));
+    const lim = m && !/\+|\scon\s/i.test(m[1]) && LIMITI.find(([re]) => re.test(m[1]));
     if (!lim) return fermi.push(l);
     const [, min, max, passo, via] = lim, uno = somma(`${m[1].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/i, "")}, 100 g`);
     if (!(uno.kcal > 0)) return nuova ? null : fermi.push(l);
@@ -1619,9 +1621,19 @@ function bilancia(righe, fisse, k) {
 }
 // previsione di oggi secondo lo schema: le bloccate restano, le altre si regolano sui macros
 function previsioneBilanciata(k) {
-  const righe = (S.plannedDinner || "").split("\n").filter((l) => l.trim());
+  let righe = (S.plannedDinner || "").split("\n").filter((l) => l.trim());
+  // se nei preferiti lo yogurt e abbinato al whey, li propongo sempre insieme, con 150 grammi di yogurt
+  const coppia = (S.favFoods || []).find((n) => n.includes("+") && /yogurt/i.test(n) && /whey/i.test(n));
+  if (coppia && !(day(k).meals || []).some((m) => /yogurt/i.test(m.name))) {
+    const parti = coppia.split("+").map((x) => x.trim()), yo = parti.find((x) => /yogurt/i.test(x)), wh = parti.find((x) => /whey/i.test(x));
+    if (!rifiutato(yo) && !escluso(yo, k)) {
+      const bloccata = righe.some((l) => /yogurt/i.test(l) && /bloccat/i.test(l));
+      righe = righe.filter((l) => !/yogurt|whey/i.test(l));
+      righe.unshift(`${yo} (colazione), 150 g con ${wh}, ${(S.favGrams || {})[wh] || 15} g${bloccata ? ", bloccato" : ""}`);
+    }
+  }
   const fisse = righe.filter((l) => /bloccat/i.test(l));
-  const pref = righe.filter((l) => !/bloccat/i.test(l) && rigaPreferita(l) && !albumeSoloVecchio(l));
+  const pref = righe.filter((l) => !/bloccat/i.test(l) && (rigaPreferita(l) || /yogurt.* con .*whey/i.test(l)) && !albumeSoloVecchio(l));
   const gen = pianoDalMedico(fisse.join("\n"), pref.join("\n"), k).split("\n").filter((l) => l.trim() && !pref.includes(l));
   return [...fisse, ...bilancia([...pref, ...gen], fisse, k)];
 }
