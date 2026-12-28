@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v619";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v620";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1552,7 +1552,10 @@ function pianoDalMedico(blockedText, planText, k) {
   if (!fatto("pranzo") && !haGia(/pasta/i)) { metti("Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
   const secondo = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i; // gia mangiato: la cena non si ripropone
   if (!fatto("cena") && !meals.some((m) => secondo.test(m.name)) && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
-    metti("Orata o branzino", "cena", 180, 120);
+    // se il pesce lo mangi impanato (preferiti o cibi salvati), propongo quello e non orata o branzino al naturale
+    const impanato = [...(S.favFoods || []), ...(S.customFoods || []).map((f) => f.name)].map((n) => String(n).split(" + ")[0].trim()).find((n) => /impanat/i.test(n) && /orata|branzino|pesce|merluzzo/i.test(n) && !rifiutato(n) && !escluso(n, k) && ((parseDiary(`${n}, 100 g`)[0] || {}).kcal > 0));
+    if (impanato) metti(impanato, "cena", grammiSoliti(impanato) || 200, 100);
+    else metti("Orata o branzino", "cena", 180, 120);
     if (cb >= 25) metti("Patate al forno", "cena", 275, 100);
     metti("Olio di oliva", "cena", 10, 10);
   }
