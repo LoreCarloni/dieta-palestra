@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v632";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v633";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -400,6 +400,10 @@ function periodStats(endKey, n) {
 // ---------- Rendering principale ----------
 let resetScroll = false;
 let scrollToId = null;
+// chiusa la lista dei cibi mangiati, la pagina va all'inizio della sezione successiva (I miei cibi preferiti)
+function vaiAllaSezioneDopo() {
+  setTimeout(() => { const b = document.querySelector('.sez-riga[data-act="myplan-edit"]'); if (b) (b.closest("section") || b).scrollIntoView({ block: "start" }); }, 120);
+}
 // Previsione automatica: quando cambiano i cibi mangiati di oggi, la parte generata si ricalcola sul rimanente.
 // Se le calorie sono gia superate, non propone altro. Le righe scritte a mano non vengono toccate.
 // Ordine della giornata: colazione, pranzo, spuntini, cena. Usato sia per mostrare sia per segnare come mangiati.
@@ -3901,7 +3905,10 @@ function act(a, el) {
       save(); toast(`Target medico: ${n} kcal`); break;
     }
     case "lista-toggle": view.listaAperta = !view.listaAperta; break;
-    case "mangiati-toggle": view.mangiatiAperta = !view.mangiatiAperta; break;
+    case "mangiati-toggle":
+      view.mangiatiAperta = !view.mangiatiAperta;
+      if (!view.mangiatiAperta) vaiAllaSezioneDopo();
+      break;
     case "plan-clear": {
       if (!confirm("Cancellare tutta la previsione di oggi?")) break;
       S.plannedDinner = "";
@@ -4119,8 +4126,9 @@ function act(a, el) {
       view.foodsOpen = !view.foodsOpen;
       // aprendo dal titolo, la lista si apre per intero
       if (view.foodsOpen) view.mangiatiAperta = true;
-      // quando la lista si chiude la pagina non scende fino ad Adesso: resta sul titolo Cosa hai mangiato
-      setTimeout(() => { const b = document.querySelector("[data-act=\"toggle-foods\"]"); if (b) b.scrollIntoView({ block: "start" }); }, 120);
+      // aprendo resta sul titolo; chiudendo passa subito alla sezione dopo
+      if (view.foodsOpen) setTimeout(() => { const b = document.querySelector("[data-act=\"toggle-foods\"]"); if (b) b.scrollIntoView({ block: "start" }); }, 120);
+      else vaiAllaSezioneDopo();
       break;
     case "hist-check": return historyDialog();
     case "hist-apply-verified": {
