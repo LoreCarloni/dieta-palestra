@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v631";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v632";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2925,7 +2925,7 @@ function qtyDialog(f, slot) {
     <div class="field"><label for="q-pz">Quanti ne mangi uguali (es. 3 bicchieri)</label><input id="q-pz" type="text" inputmode="numeric" value="1"></div>
     <div id="q-prev" class="preview"></div>
     ${pastoField("q-pasto", slotFor(slot, f.name))}
-    <label class="check"><input id="q-fav" type="checkbox"${(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim()) ? " checked" : ""}> Aggiungi ai miei preferiti</label>
+    ${(S.favFoods || []).some((r) => r.split(" + ").some((x) => norm(x).trim() === norm(f.name).trim()) || norm(r).trim() === norm(f.name).trim()) ? `<p class="muted small">Questo cibo è già nei preferiti.</p>` : `<label class="check"><input id="q-fav" type="checkbox"> Aggiungi ai miei preferiti</label>`}
     <button class="btn primary wide" data-act="save-food">${T("Aggiungi", "Add")}</button>`);
   dlg().dataset.food = JSON.stringify(f);
   dlg().dataset.slot = slot;
