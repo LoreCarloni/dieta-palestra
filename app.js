@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v633";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v634";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -682,6 +682,8 @@ function render() {
   // se la finestra della previsione e aperta, la ridisegno con le ultime modifiche
   if (view.dialogPlan && dlg().open) { const y = dlg().scrollTop; const q = (document.getElementById("pl-q") || {}).value || ""; openDialog(planDialogHtml()); dlg().scrollTop = y; const nq = document.getElementById("pl-q"); if (nq) nq.value = q; }
   const keepY = window.scrollY;
+  // la lista a rotella resta dove l'hai lasciata anche quando la pagina si ridisegna
+  const giro = (document.getElementById("rotella-mangiati") || {}).scrollTop || 0;
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === view.tab));
   const main = $("#main");
   if (!S.profile && view.tab !== "fumo") { view.tab = "profilo"; main.innerHTML = renderProfile(true); return; }
@@ -693,6 +695,8 @@ function render() {
     main.innerHTML = `<section class="card"><h2>Errore nella schermata</h2><p class="small">${esc(String(err && err.message || err))}</p><p class="muted small">Scrivi a chi ti ha dato l'app questo messaggio, e intanto apri il Profilo o un'altra scheda.</p></section>`;
   }
   casella.forEach(([id, v]) => { const el = document.getElementById(id); if (!el) return; if (el.type === "checkbox") el.checked = v; else el.value = v; });
+  const rot = document.getElementById("rotella-mangiati");
+  if (rot && !resetScroll) rot.scrollTop = giro;
   window.scrollTo(0, resetScroll ? 0 : keepY);
   if (scrollToId) { const el = document.getElementById(scrollToId); scrollToId = null; if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
   resetScroll = false;
@@ -898,7 +902,7 @@ function renderToday() {
   const todo = checklist.filter((c) => !c.ok).length;
 
   const foodKcal = d.meals.reduce((a, m) => a + m.kcal, 0);
-  const mealsHtml = `<div class="lista-box${view.mangiatiAperta ? " aperta" : ""}"${view.mangiatiAperta ? "" : " data-act=\"mangiati-toggle\" style=\"cursor:pointer\""}>${(view.foodsOpen ? d.meals : []).map((m) => `<div class="row"><div class="tap" data-act="edit-entry" data-kind="meal" data-id="${m.id}"><div>${esc(m.name)} ${(() => { const fd = m.fonte ? { name: m.name, ...m.fonte } : allFoods().find((f) => norm(f.name).trim() === norm(m.name).trim()); return m.est ? `<span class="mark warn" title="stima">stima</span>` : fd ? sourceBadge(fd) : ""; })()}</div><div class="muted small">${m.auto ? "Inserito in automatico, eliminalo se non l'hai mangiato. " : ""}${SLOT_NAMES[m.slot] ? SLOT_NAMES[m.slot] + ", " : ""}${m.g ? (m.gEst ? "circa " : "") + r0(m.g) + " g, " : ""}P ${r0(m.p)} C ${r0(m.c)} G ${r0(m.f)}</div><button class="link small-link" data-act="edit-entry" data-kind="meal" data-id="${m.id}">Modifica</button> <button class="link small-link" data-act="dup-entry" data-id="${m.id}">Duplica</button> <button class="link small-link" data-act="toggle-repeat" data-id="${m.id}">${S.dailyAuto.some((x) => x.name === m.name) ? "Si ripete ogni giorno, tocca per smettere" : "Ripeti ogni giorno"}</button></div><div class="row-r"><span>${r0(m.kcal)}</span><button class="x" data-act="del-meal" data-id="${m.id}" aria-label="Elimina">×</button></div></div>`).join("")}</div>${(view.foodsOpen && d.meals.length > 3) ? `<button class="pa" style="margin-top:6px;width:100%" data-act="mangiati-toggle">${view.mangiatiAperta ? T("Riduci", "Collapse") : T("Mostra tutto", "Show all")}</button>` : ""}
+  const mealsHtml = `<div id="rotella-mangiati" class="rotella">${(view.foodsOpen ? d.meals : []).map((m) => `<div class="row"><div class="tap" data-act="edit-entry" data-kind="meal" data-id="${m.id}"><div>${esc(m.name)} ${(() => { const fd = m.fonte ? { name: m.name, ...m.fonte } : allFoods().find((f) => norm(f.name).trim() === norm(m.name).trim()); return m.est ? `<span class="mark warn" title="stima">stima</span>` : fd ? sourceBadge(fd) : ""; })()}</div><div class="muted small">${m.auto ? "Inserito in automatico, eliminalo se non l'hai mangiato. " : ""}${SLOT_NAMES[m.slot] ? SLOT_NAMES[m.slot] + ", " : ""}${m.g ? (m.gEst ? "circa " : "") + r0(m.g) + " g, " : ""}P ${r0(m.p)} C ${r0(m.c)} G ${r0(m.f)}</div><button class="link small-link" data-act="edit-entry" data-kind="meal" data-id="${m.id}">Modifica</button> <button class="link small-link" data-act="dup-entry" data-id="${m.id}">Duplica</button> <button class="link small-link" data-act="toggle-repeat" data-id="${m.id}">${S.dailyAuto.some((x) => x.name === m.name) ? "Si ripete ogni giorno, tocca per smettere" : "Ripeti ogni giorno"}</button></div><div class="row-r"><span>${r0(m.kcal)}</span><button class="x" data-act="del-meal" data-id="${m.id}" aria-label="Elimina">×</button></div></div>`).join("")}</div>
     ${d.meals.length ? "" : `<p class="muted small">${T("Ancora nulla. Aggiungi quello che mangi durante la giornata.", "Nothing yet. Add what you eat during the day.")}</p>`}`;
 
   return `
