@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v634";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v635";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -11,7 +11,17 @@ window.addEventListener("error", (ev) => {
 });
 // errori durante l'avvio o il disegno: vengono mostrati a schermo invece di lasciare la pagina vuota
 const erroriApp = [];
-function segnalaErrore(dove, e) { const msg = `${dove}: ${(e && e.message) || e}`; if (!erroriApp.includes(msg)) erroriApp.push(msg); }
+function segnalaErrore(dove, e) { const msg = `${dove}: ${(e && e.message) || e}`; if (!erroriApp.includes(msg)) erroriApp.push(msg); registraErrore(msg); }
+// registro degli errori che resta sul telefono (ultimi 20) e finisce nella diagnostica copiata
+function registraErrore(msg) {
+  try {
+    const log = JSON.parse(localStorage.getItem("dieta-errori") || "[]");
+    log.push(`${new Date().toISOString().slice(0, 16)} ${VERSIONE_VISIBILE} ${String(msg).slice(0, 200)}`);
+    localStorage.setItem("dieta-errori", JSON.stringify(log.slice(-20)));
+  } catch (e) { /* memoria piena o non disponibile */ }
+}
+window.addEventListener("error", (ev) => registraErrore(`errore: ${(ev && ev.message) || "sconosciuto"}${ev && ev.lineno ? " (riga " + ev.lineno + ")" : ""}`));
+window.addEventListener("unhandledrejection", (ev) => registraErrore(`promessa: ${(ev && ev.reason && ev.reason.message) || (ev && ev.reason) || "sconosciuta"}`));
 "use strict";
 
 // ---------- Stato e persistenza ----------
@@ -3083,7 +3093,8 @@ function testoSchermataDaCopiare() {
       previsioneSalvata: S.plannedDinner || "", autoAll: S.autoAll || [], blockedToday: S.blockedToday || "",
       escluseOggi: (S.escluseGiorno || {})[k] || [], targetKcal: tg.kcal, mangiatoKcal: t.kcal, rimastoKcal: tg.kcal - t.kcal,
       targetProteine: tg.protein, mangiateProteine: t.p, targetCarboidrati: tg.carbs, mangiatiCarboidrati: t.c, targetGrassi: tg.fat, mangiatiGrassi: t.f,
-      recupero: tg.plan ? { giorniRimasti: tg.plan.daysLeft, taglioKcal: tg.plan.cutKcal } : null
+      recupero: tg.plan ? { giorniRimasti: tg.plan.daysLeft, taglioKcal: tg.plan.cutKcal } : null,
+      versione: VERSIONE_VISIBILE, registroErrori: JSON.parse(localStorage.getItem("dieta-errori") || "[]")
     }, null, 1));
   } catch (e) { parti.push("--- Diagnostica non disponibile: " + e.message); }
   return parti.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
