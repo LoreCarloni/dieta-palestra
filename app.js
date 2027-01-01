@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v657";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v658";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2876,6 +2876,32 @@ function preferitoSimile(nome) {
     return comuni >= 2 || (comuni === 1 && a.length === 1 && b.length === 1);
   });
 }
+// un cibo appena controllato sull'etichetta prende il posto del vecchio: preferiti, alimenti salvati e pasti gia registrati
+const stessoCibo = (a, b) => { const x = paroleEsatte(a), y = paroleEsatte(b); return x.length > 0 && x === y ? true : false; };
+const paroleEsatte = (n) => norm(n).replace(/\(.*?\)/g, " ").split(/[^a-z0-9%]+/).filter((w) => (w.length > 2 || /\d/.test(w)) && !/^(alla|allo|con|del|della|per)$/.test(w)).sort().join(" ");
+function sostituisciVecchioCibo(f) {
+  if (!f || !isVerified(f) || !plausibile(f)) return;
+  // un altro prodotto gia verificato con un codice diverso resta com'e
+  const protetti = S.customFoods.filter((x) => x.barcode && x.barcode !== f.barcode && x.name !== f.name).map((x) => x.name);
+  const vecchio = (n) => !!n && !protetti.includes(n) && stessoCibo(n, f.name);
+  const prima = JSON.stringify(S);
+  let cambi = 0;
+  const rinomina = (n) => { if (n !== f.name && vecchio(n)) { cambi++; return f.name; } return n; };
+  S.customFoods = S.customFoods.filter((x) => { const via = x.name !== f.name && !x.parts && vecchio(x.name); if (via) cambi++; return !via; });
+  S.favFoods = [...new Set((S.favFoods || []).map(rinomina))];
+  Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
+    if (!vecchio(m.name) || !(m.g > 0)) return;
+    const diverso = m.name !== f.name || ["kcal", "p", "c", "f"].some((x) => Math.abs((m[x] || 0) - (f[x] || 0) * m.g / 100) > 0.5);
+    if (!diverso) return;
+    m.name = f.name; ["kcal", "p", "c", "f"].forEach((x) => { m[x] = (f[x] || 0) * m.g / 100; });
+    if (m.ref) Object.assign(m.ref, { kcal: f.kcal, p: f.p, c: f.c, f: f.f });
+    delete m.fonte; delete m.est; cambi++;
+  }));
+  (S.dailyAuto || []).forEach((m) => { m.name = rinomina(m.name); });
+  if (!cambi) return;
+  save();
+  offriAnnulla(T("Vecchio cibo sostituito", "Old food replaced"), () => { S = JSON.parse(prima); });
+}
 function aggiungiPreferito(nome) {
   S.favFoods = S.favFoods || [];
   if (S.favFoods.some((r) => norm(r).trim() === norm(nome).trim())) return;
@@ -3192,6 +3218,7 @@ function act(a, el) {
       S.customFoods = S.customFoods.filter((x) => x.barcode !== f.barcode).concat(f);
       save();
       pubblicaAlimentoScansionato(f);
+      sostituisciVecchioCibo(f);
       closeDialog();
       if (!plausibile(f)) return alert(`Salvato solo per te: le calorie di "${f.name}" non tornano con proteine, carboidrati e grassi. Controlla l'etichetta e correggi i valori.`);
       return toast(`Salvato nell'archivio: ${f.name}. Per mangiarlo cercalo nella ricerca.`);
@@ -3267,6 +3294,7 @@ function act(a, el) {
       const twin = sameValuesFood(f);
       if (twin) return qtyDialog({ ...twin, cat: "I miei alimenti" }, dlg().dataset.slot); // stessi valori: uso l'alimento gia esistente
       S.customFoods = S.customFoods.filter((x) => x.name !== f.name).concat(f);
+      sostituisciVecchioCibo(f);
       save();
       return qtyDialog({ ...f, cat: "I miei alimenti" }, dlg().dataset.slot);
     }
