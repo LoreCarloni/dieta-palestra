@@ -586,7 +586,7 @@ VOCI.split("\n").forEach((r) => { const i = r.indexOf("|"); if (i < 0) return; c
 parti.sort((a, b) => b[0].length - a[0].length);
 const esc2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const regole = parti.map(([it, en]) => [new RegExp("(?<![A-Za-zÀ-ÿ])" + esc2(it) + "(?![A-Za-zÀ-ÿ])", "g"), en]);
-regole.unshift([/al giorno (sotto|sopra) il target/g, (m, v) => "per day " + (v === "sotto" ? "under" : "over") + " target"], [/% dell'obiettivo/g, "% of goal"], [/ultimo file mai\b/g, "last file never"]);
+regole.unshift([/Profilo, Esporta backup\./g, "Profile, Export backup."], [/al giorno (sotto|sopra) il target/g, (m, v) => "per day " + (v === "sotto" ? "under" : "over") + " target"], [/% dell'obiettivo/g, "% of goal"], [/ultimo file mai\b/g, "last file never"]);
 // pezzi con numeri in mezzo
 regole.push(
   [/\bP (\d+) C (\d+) G (\d+)/g, "P $1 C $2 F $3"],
