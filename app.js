@@ -3113,13 +3113,21 @@ async function readLabel(file) {
     const set = (id, x) => { if (x !== null && !isNaN(x)) $("#" + id).value = x; };
     set("c-kcal", v.kcal); set("c-p", v.p); set("c-c", v.c); set("c-f", v.f);
     // la foto resta accanto ai numeri, e l'app controlla da sola se i conti tornano
-    $("#c-kcal").closest(".field").parentElement.insertAdjacentHTML("beforebegin", `<img id="et-foto" alt="Foto dell'etichetta" src="${URL.createObjectURL(file)}" style="display:block;width:100%;max-height:40vh;object-fit:contain"><p id="et-esito" class="small" role="status"></p>`);
+    $("#c-kcal").closest(".field").parentElement.insertAdjacentHTML("beforebegin", `<div id="et-box" style="overflow:auto;max-height:40vh;touch-action:pan-x pan-y"><img id="et-foto" alt="Foto dell'etichetta" src="${URL.createObjectURL(file)}" style="display:block;width:100%"></div><p class="muted small">Tocca la foto per ingrandirla, poi trascinala.</p><p id="et-esito" class="small" role="status"></p>`);
     const esito = () => {
       const n = ["c-kcal", "c-p", "c-c", "c-f"].map((id) => num1($("#" + id).value));
       const ok = n.every((x) => x !== null && x >= 0) && plausibile({ name: "x", kcal: n[0], p: n[1], c: n[2], f: n[3] });
       $("#et-esito").textContent = ok ? "I conti tornano. Confronta i quattro numeri con la foto e salva." : "Qualcosa non torna: correggi i numeri guardando la foto, oppure rifai la foto più da vicino.";
     };
     ["c-kcal", "c-p", "c-c", "c-f"].forEach((id) => $("#" + id).addEventListener("input", esito));
+    // un tocco ingrandisce sul punto toccato, un altro torna alla foto intera
+    $("#et-foto").addEventListener("click", (ev) => {
+      const img = ev.currentTarget, box = img.parentElement, r = img.getBoundingClientRect();
+      const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+      const grande = img.style.width === "300%";
+      img.style.width = grande ? "100%" : "300%";
+      if (!grande) { box.scrollLeft = x * img.offsetWidth - box.clientWidth / 2; box.scrollTop = y * img.offsetHeight - box.clientHeight / 2; }
+    });
     esito();
     $("#dlg-body").insertAdjacentHTML("afterbegin", `<h3 role="status">Controlla i valori</h3>`);
     // il testo letto resta visibile, cosi si capisce cosa correggere
