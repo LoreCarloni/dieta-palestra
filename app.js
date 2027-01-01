@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v643";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v644";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -211,7 +211,7 @@ function baseTargets(k) {
   const bmr = 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === "m" ? 5 : -161);
   const tdee = bmr * p.activity;
   const deficit = (p.rate * 7700) / 7;
-  const floor = p.minKcal || 0;
+  const floor = Math.max(p.minKcal || 0, S.dieta === false ? Math.min(Math.round(tdee / 10) * 10, p.sex === "m" ? 1500 : 1200) : 0);
   const kcal = Math.max(Math.round((tdee - deficit) / 10) * 10, floor);
   const refW = Math.min(w, (p.goalWeight || w) + 10);
   const protein = Math.round(2.0 * refW);
@@ -664,9 +664,9 @@ function applicaLingua() {
 function avvisoBackup() {
   if (!Object.values(S.days || {}).some((d) => (d.meals || []).length)) return ""; // niente da salvare: niente avviso
   const ultimo = S.lastExport ? new Date(S.lastExport).getTime() : 0;
-  if (Date.now() - ultimo < 24 * 3600 * 1000) return "";
+  if (Date.now() - ultimo < 3 * 24 * 3600 * 1000) return "";
   const quando = ultimo ? new Date(ultimo).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "mai";
-  return `<p class="muted small">${T("Backup da fare: ultimo file ", "Backup due: last file ")}${quando}. ${T("Profilo, Esporta backup.", "Profile, Export backup.")}</p>`;
+  return `<p class="muted small">${T("Backup da fare: ultimo file ", "Backup due: last file ")}${quando}. <button class="btn small-btn" data-act="export">${T("Salva backup ora", "Save backup now")}</button></p>`;
 }
 // copia di sicurezza interna: si puo ripristinare se i dati di un giorno risultano mancanti
 function copiaSicurezzaHtml() {
@@ -1321,13 +1321,13 @@ function renderProfile(first) {
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   ${copiaSicurezzaHtml()}
   <section class="card"><h2>${T("Lingua", "Language")}</h2><div class="btns"><button class="btn${S.lang === "it" ? " primary" : ""}" data-act="lang-it">Italiano</button><button class="btn${S.lang === "en" ? " primary" : ""}" data-act="lang-en">English</button></div></section>
-  ${first ? `<section class="card intro"><h2>${T("Benvenuto", "Welcome")}</h2><p>Inserisci i tuoi dati: calcolo calorie, proteine e acqua per il tuo obiettivo. I dati restano solo su questo dispositivo.</p></section>` : ""}
+  ${first ? `<section class="card intro"><h2>${T("Benvenuto", "Welcome")}</h2><p>Inserisci i tuoi dati: calcolo calorie, proteine e acqua per il tuo obiettivo. I dati restano solo su questo dispositivo, salvo i valori dei codici a barre che scansioni, condivisi con gli altri utenti.</p><p class="muted small">${T("App per adulti. Non è un parere medico: in caso di gravidanza, allattamento, malattie o disturbi alimentari rivolgiti a un medico prima di usarla. Salva spesso il backup: se cancelli l'app, i dati si perdono.", "For adults only. This is not medical advice: if you are pregnant, breastfeeding, ill or have an eating disorder, see a doctor before using it. Back up often: if you delete the app, your data is lost.")}</p></section>` : ""}
   <form class="card" id="profile-form">
     <h2>${T("I tuoi dati", "Your data")}</h2>
     <div class="grid2">
       <div class="field"><label>${T("Come vuoi essere chiamato (facoltativo)", "What should we call you (optional)")}</label><input name="name" type="text" maxlength="20" value="${esc(p.name || "")}" placeholder="Il tuo nome"></div>
       <div class="field"><label>${T("Sesso", "Sex")}</label><select name="sex">${opt("m", p.sex, T("Uomo", "Man"))}${opt("f", p.sex, T("Donna", "Woman"))}</select></div>
-      <div class="field"><label>${T("Età", "Age")}</label><input name="age" type="number" inputmode="numeric" min="14" max="99" required value="${first ? "" : p.age}"></div>
+      <div class="field"><label>${T("Età", "Age")}</label><input name="age" type="number" inputmode="numeric" min="18" max="99" required value="${first ? "" : p.age}"></div>
       <div class="field"><label>${T("Altezza (cm)", "Height (cm)")}</label><input name="height" type="number" inputmode="numeric" min="120" max="230" required value="${first ? "" : p.height}"></div>
       <div class="field"><label>${T("Peso iniziale (kg)", "Starting weight (kg)")}</label><input name="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${first ? "" : p.weight}"></div>
       <div class="field"><label>${T("Peso obiettivo (kg)", "Goal weight (kg)")}</label><input name="goalWeight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${first ? "" : p.goalWeight}"></div>
@@ -3033,6 +3033,24 @@ function copiaTestoSchermata() {
 const btnCopia = document.getElementById("copia-schermata");
 if (btnCopia) btnCopia.addEventListener("click", copiaTestoSchermata);
 
+// backup con un tocco: su iPhone si apre Condividi, e il file si salva in File o iCloud
+async function esportaBackup() {
+  const nome = `backup-dieta-${todayKey()}.json`, testo = JSON.stringify(S, null, 2);
+  const fatto = () => { S.lastExport = new Date().toISOString(); save(); render(); };
+  try {
+    const file = new File([testo], nome, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return fatto(); }
+  } catch (e) { if (e && e.name === "AbortError") return; } // annullato: il backup resta da fare
+  download(nome, testo, "application/json"); fatto();
+}
+// barra con Annulla dopo una cancellazione
+function offriAnnulla(msg, ripristina) {
+  const vecchia = document.getElementById("annulla"); if (vecchia) vecchia.remove();
+  const b = document.createElement("div"); b.id = "annulla";
+  b.innerHTML = `<span>${esc(msg)}</span> <button type="button">${T("Annulla", "Undo")}</button>`;
+  b.querySelector("button").addEventListener("click", () => { ripristina(); b.remove(); save(); render(); });
+  document.body.appendChild(b); setTimeout(() => b.remove(), 7000);
+}
 function toast(msg) {
   const t = $("#toast");
   t.textContent = msg; t.classList.add("show");
@@ -4165,7 +4183,13 @@ function act(a, el) {
       }
       break;
     }
-    case "del-meal": { const d = day(k, true); d.meals = d.meals.filter((m) => m.id !== el.dataset.id); break; }
+    case "del-meal": {
+      const d = day(k, true), i = d.meals.findIndex((m) => m.id === el.dataset.id);
+      if (i < 0) break;
+      const [tolto] = d.meals.splice(i, 1);
+      offriAnnulla(T("Cibo cancellato", "Food deleted"), () => day(k, true).meals.splice(i, 0, tolto));
+      break;
+    }
     case "dedupe": {
       // tiene il primo di ogni gruppo (quello verificato, se c'e) e cancella gli altri
       const drop = new Set();
@@ -4319,7 +4343,7 @@ function act(a, el) {
       const html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">' + corpo + "</table></body></html>";
       return download("report-dieta-" + todayKey() + ".xls", html, "application/vnd.ms-excel");
     }
-    case "export": S.lastExport = new Date().toISOString(); save(); return download(`backup-dieta-${todayKey()}.json`, JSON.stringify(S, null, 2), "application/json");
+    case "export": esportaBackup(); return;
     case "reset":
       if (confirm("Cancellare tutti i dati? Operazione irreversibile.") && confirm("Sei sicuro?")) { S = defaultState(); save(); }
       break;
@@ -4464,7 +4488,12 @@ document.addEventListener("submit", (e) => {
   const fd = new FormData(e.target);
   const n = (x) => parseFloat(fd.get(x));
   S.profile = { name: String(fd.get("name") || "").trim(), sex: fd.get("sex"), age: n("age"), height: n("height"), weight: n("weight"), goalWeight: n("goalWeight"), rate: n("rate"), activity: n("activity"), trainDays: n("trainDays"), level: fd.get("level") };
+  // un obiettivo sotto il peso sano (indice di massa corporea 18,5) viene riportato al minimo
+  const minSano = Math.ceil(18.5 * (S.profile.height / 100) ** 2);
+  const corretto = S.profile.goalWeight < minSano;
+  if (corretto) S.profile.goalWeight = minSano;
   save();
+  if (corretto) alert(T(`Il peso obiettivo era troppo basso per la tua altezza: l'ho portato a ${minSano} kg.`, `The goal weight was too low for your height: I set it to ${minSano} kg.`));
   toast("Profilo salvato");
   view.tab = "oggi"; view.date = todayKey(); resetScroll = true;
   render();
@@ -4682,6 +4711,7 @@ try {
   const haStoria = Object.keys(S.days || {}).some((k) => k < "2027-01-01" && (S.days[k].meals || []).length);
   if (!S.autore && !haStoria) { S.dieta = false; if (S.profile) save(); }
 } catch (e) { segnalaErrore("primo avvio", e); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // chiede al telefono di non cancellare i dati
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }

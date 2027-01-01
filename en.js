@@ -115,6 +115,7 @@ Blocca|Lock
 + abbina|+ pair
 Salva|Save
 I miei cibi preferiti|My favorite foods
+Inserisci i tuoi dati: calcolo calorie, proteine e acqua per il tuo obiettivo. I dati restano solo su questo dispositivo, salvo i valori dei codici a barre che scansioni, condivisi con gli altri utenti.|Enter your details: I calculate calories, protein and water for your goal. Data stays only on this device, except the values of barcodes you scan, which are shared with other users.
 Inserisci i tuoi dati: calcolo calorie, proteine e acqua per il tuo obiettivo. I dati restano solo su questo dispositivo.|Enter your details: I calculate calories, protein and water for your goal. Data stays only on this device.
 Calcolo Mifflin St Jeor. Gli obiettivi si aggiornano in automatico quando registri un nuovo peso.|Mifflin St Jeor formula. Goals update automatically when you log a new weight.
 Scarica il file e aprilo: il calendario del telefono ti avviserà ogni giorno agli orari scelti, con il link diretto all'app.|Download the file and open it: your phone calendar will remind you every day at the chosen times, with a direct link to the app.
