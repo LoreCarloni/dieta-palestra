@@ -640,3 +640,8 @@ h2.tasto-sezione:focus-visible {
 @keyframes dita-su { from { transform: translate(-10px, 10px); } to { transform: translate(10px, -6px); } }
 @keyframes dita-giu { from { transform: translate(10px, -10px); } to { transform: translate(-10px, 6px); } }
 @keyframes dita-via { to { opacity: 0; visibility: hidden; } }
+
+/* Macro del cibo scansionato: grandi e scuri, si devono confrontare con la confezione */
+.macro-grandi { font-size: 1.2rem; line-height: 1.7; color: var(--text); }
+.macro-grandi b { font-size: 1.35rem; }
+.macro-riga { font-size: 1.05rem; font-weight: 600; color: var(--text); }
