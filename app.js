@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v635";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v636";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4763,6 +4763,14 @@ function pulisciPreferiti() {
 }
 try { pulisciPreferiti(); } catch (e) { segnalaErrore("pulizia preferiti", e); }
 try { if (S.plannedDinner) save(); } catch (e) { segnalaErrore("pulizia previsione", e); } // all'avvio ripulisco anche la previsione gia salvata
+// chi installa l'app da zero non deve ricevere le correzioni ne lo schema alimentare fatti sui dati dell'autore
+try {
+  const haStoria = Object.keys(S.days || {}).some((k) => k < "2027-01-01" && (S.days[k].meals || []).length);
+  if (!S.autore && !haStoria) {
+    ["fixOrata200", "orataCena2312", "fixAlimento2512c", "fixOlio2512", "fixGamberetti2512b", "fixGrammi2512", "fixBicerin2512", "fixBarillaProtein", "fixSegaleFav", "fixPrefMedico", "fixWeetabix", "fixAlbume2812", "fixNomiCirca", "fixPangrattato", "fixWeetabix21b"].forEach((x) => { S[x] = true; });
+    S.dieta = false; // previsione calcolata sul suo profilo, non sullo schema del dietologo dell'autore
+  }
+} catch (e) { segnalaErrore("primo avvio", e); }
 // orata impanata: i valori di 200 g erano salvati come valori per 100 g, quindi contati doppi (una volta sola)
 try {
   if (!S.fixOrata200) {
