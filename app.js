@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v667";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v668";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2161,7 +2161,7 @@ function editDialog(kind, id, k) {
     ${qty ? '<p class="muted small">Se cambi la quantità, calorie e macro si riscalano in proporzione; puoi poi correggerli a mano.</p>' : ""}
     <div class="field"><label for="ed-date">${T("Data", "Date")}</label><input id="ed-date" type="date" value="${k}" max="${todayKey()}"></div>
     <div class="btns"><button class="btn ghost" data-act="ed-date-set" data-d="${addDays(k, -1)}">Giorno prima</button><button class="btn ghost" data-act="ed-date-set" data-d="${todayKey()}">Oggi</button></div>
-    ${kind === "meal" ? '<button class="btn ghost wide" data-act="entry-fav">Aggiungi ai preferiti</button>' : ""}
+    ${kind === "meal" && !giaNeiPreferiti(it.name) ? '<button class="btn ghost wide" data-act="entry-fav">Aggiungi ai preferiti</button>' : ""}
     <button class="btn primary wide" data-act="save-entry">Salva modifiche</button>`);
   dlg().dataset.kind = kind; dlg().dataset.id = id; dlg().dataset.from = k;
   dlg().dataset.orig = JSON.stringify({ qty: qty || 0, kcal: it.kcal, p: it.p || 0, c: it.c || 0, f: it.f || 0 });
@@ -2915,6 +2915,8 @@ function valoriRiga(riga, grammi) {
 }
 // lo stesso cibo puo avere nomi un po diversi (un altra marca, un altra scansione): due parole in comune bastano per chiederlo
 const paroleCibo = (n) => norm(n).replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^(alla|allo|con|del|della|per|non)$/.test(w));
+// gia nei preferiti: stesso nome (anche dentro un abbinamento) o un nome equivalente, per esempio un'altra marca
+const giaNeiPreferiti = (nome) => (S.favFoods || []).some((r) => r.split(" + ").some((x) => norm(x).trim() === norm(nome).trim())) || !!preferitoSimile(nome);
 function preferitoSimile(nome) {
   const a = paroleCibo(nome);
   return (S.favFoods || []).find((r) => {
@@ -2968,7 +2970,7 @@ function qtyDialog(f, slot) {
     <div class="field"><label for="q-pz">Quanti ne mangi uguali (es. 3 bicchieri)</label><input id="q-pz" type="text" inputmode="numeric" value="1"></div>
     <div id="q-prev" class="preview"></div>
     ${pastoField("q-pasto", slotFor(slot, f.name))}
-    ${(S.favFoods || []).some((r) => r.split(" + ").some((x) => norm(x).trim() === norm(f.name).trim()) || norm(r).trim() === norm(f.name).trim()) ? `<p class="muted small">Questo cibo è già nei preferiti.</p>` : `<label class="check"><input id="q-fav" type="checkbox"> Aggiungi ai miei preferiti</label>`}
+    ${giaNeiPreferiti(f.name) ? `<p class="muted small">Questo cibo è già nei preferiti.</p>` : `<label class="check"><input id="q-fav" type="checkbox"> Aggiungi ai miei preferiti</label>`}
     <button class="btn primary wide" data-act="save-food">${T("Aggiungi", "Add")}</button>`);
   dlg().dataset.food = JSON.stringify(f);
   dlg().dataset.slot = slot;
@@ -4148,7 +4150,7 @@ function act(a, el) {
       if (!it) break;
       S.favFoods = S.favFoods || [];
       if (S.favFoods.some((r) => norm(r).trim() === norm(it.name).trim())) { toast("Già nei preferiti"); break; }
-      S.favFoods.push(it.name); save(); toast("Aggiunto ai preferiti");
+      S.favFoods.push(it.name); save(); el.remove(); toast("Aggiunto ai preferiti");
       break;
     }
     case "save-entry": {
