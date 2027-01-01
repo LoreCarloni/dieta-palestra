@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v665";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v666";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1487,7 +1487,16 @@ function pianoDalMedico(blockedText, planText, k) {
     out.push(`${nome}${pasto ? ` (${pasto})` : ""}, ${g} g`);
     kc -= (uno.kcal * g) / 100; pr -= (uno.p * g) / 100; cb -= (uno.c * g) / 100;
   };
-  if (!fatto("colazione")) { if (!haGia(/yogurt/i)) metti("Yogurt greco 0%", "colazione", 150, 150); if (!haGia(/avena/i)) metti("Fiocchi d'avena", "colazione", 30, 20); }
+  if (!fatto("colazione")) { if (!haGia(/yogurt/i)) metti("Yogurt greco 0%", "colazione", 150, 150); // il cereale della colazione e quello che tieni nei preferiti; l'avena solo se non ne hai altri
+    if (!haGia(/avena|weetabix|muesli|granola|corn ?flakes|cereali/i)) {
+      const buoni = (S.favFoods || []).filter((n) => !n.includes(" + ") && !rifiutato(n) && !escluso(n, k) && ((parseDiary(`${n}, 100 g`)[0] || {}).kcal > 0));
+      const cereale = buoni.find((n) => /weetabix|muesli|granola|corn ?flakes|cereali/i.test(n)) || buoni.find((n) => /avena/i.test(n)) || "Fiocchi d'avena";
+      if (/weetabix/i.test(cereale)) {
+        // si mangia a pezzi: un Weetabix da 21 grammi, non arrotondato alle decine
+        const g = grammiSoliti(cereale) || 21, uno = parseDiary(`${cereale}, ${g} g`)[0];
+        if (uno && uno.kcal > 0 && uno.kcal <= kc) { out.push(`${cereale} (colazione), ${g} g`); kc -= uno.kcal; pr -= uno.p; cb -= uno.c; }
+      } else metti(cereale, "colazione", 30, 20);
+    } }
   if (!fatto("pranzo") && !haGia(/pasta/i)) { metti((S.favFoods || []).find((n) => /pasta/i.test(n) && /protein/i.test(n) && (parseDiary(`${n}, 100 g`)[0] || {}).kcal > 0) || "Pasta integrale", "pranzo", 100, 60); metti("Olio di oliva", "pranzo", 10, 10); }
   const secondo = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i; // gia mangiato: la cena non si ripropone
   if (!fatto("cena") && !meals.some((m) => secondo.test(m.name)) && !haGia(/orata|branzino|merluzzo|pesce|pollo|tacchino|manzo|vitell|uov|tofu|mozzarella|feta|bresaola|tonno/i)) {
