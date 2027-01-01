@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v662";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v663";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2785,6 +2785,9 @@ function barcodeDialog() {
 function zoomConDueDita(v) {
   v.style.touchAction = "none";
   const traccia = () => v.srcObject && v.srcObject.getVideoTracks()[0];
+  // parte gia un poco ingrandita, dove il telefono lo permette; con due dita si cambia
+  const avvio = () => { const t = traccia(), c = t && t.getCapabilities && t.getCapabilities(); if (c && c.zoom) t.applyConstraints({ advanced: [{ zoom: Math.min(c.zoom.max, Math.max(c.zoom.min, 1.7)) }] }).catch(() => {}); };
+  v.addEventListener("playing", avvio, { once: true }); setTimeout(avvio, 600);
   const distanza = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   let inizio = 0, partenza = 1;
   v.addEventListener("touchstart", (e) => {
