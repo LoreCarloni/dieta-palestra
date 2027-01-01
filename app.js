@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v666";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v667";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -530,7 +530,10 @@ function proteinFiller(k, righe) {
     ["Fesa di tacchino (cruda)", 107, 24, 100, 150],
     ["Tonno al naturale", 103, 25.1, 100, 150],
     ["Merluzzo o nasello", 71, 17, 100, 150],
-  ];
+  ].map(([n, kc, p, min, max]) => {
+    const m = dalPreferito(n, k), u = m && parseDiary(`${m}, 100 g`)[0];
+    return u && u.p > 0 ? [m, u.kcal, u.p, min, max] : null;
+  }).filter(Boolean);
   const famiglia = (nome) => (/tonno|merluzzo/i.test(nome) ? "pesce" : /pollo|tacchino|fesa|petto/i.test(nome) ? "carne" : "altro");
   const pesceGia = righe.some((l) => /tonno|merluzzo|nasello|salmone|pesce/i.test(l));
   const carneGia = righe.some((l) => /pollo|tacchino|cotolett|fesa|petto|manzo|polpett|salsiccia/i.test(l));
@@ -1465,6 +1468,22 @@ function carbiSettimanaSopra(k) {
 // proposte secondo lo schema del medico: solo per i pasti non ancora registrati, con i suoi cibi, senza superare le calorie
 const nomeBaseRiga = (l) => String(l).split(/[,:(]|\s+con\s+/i)[0].trim();
 const rifiutato = (nome) => (S.rifiuti || []).some((r) => norm(r).trim() === norm(nome).trim());
+// la previsione propone solo cibi che tieni nei preferiti: quello che mangi lo decidi tu, non l'app
+const CATEGORIE_CIBO = [/yogurt/i, /weetabix|muesli|granola|corn ?flakes|cereali|avena/i, /\bpasta\b/i, /^olio\b/i, /orata|branzino|merluzzo|nasello|pesce/i,
+  /patate/i, /albume/i, /whey|proteine in polvere/i, /banana|\bmel[ae]\b|\bpera\b|arancia|kiwi|cach[iì]|kaki|frutta/i, /\bpane\b/i, /fesa|tacchino/i, /pollo/i, /uov[ao]/i, /tonno/i,
+  /nocciole|\bnoci\b|mandorle/i, /verdura|insalata/i];
+const SECONDI = /orata|branzino|merluzzo|pesce|salmone|pollo|tacchino|manzo|vitell|cotolett|tofu|bresaola|tonno/i;
+const nomiPreferiti = () => (S.favFoods || []).flatMap((r) => String(r).split(" + ")).map((n) => n.trim()).filter(Boolean);
+// il cibo preferito da proporre al posto di un nome generico: "" se non ne hai uno di quel tipo
+function dalPreferito(nome, k) {
+  const miei = nomiPreferiti().filter((n) => !rifiutato(n) && !escluso(n, k) && ((parseDiary(`${n}, 100 g`)[0] || {}).kcal > 0));
+  const stesso = miei.find((n) => norm(n).trim() === norm(nome).trim());
+  if (stesso) return stesso;
+  const re = CATEGORIE_CIBO.find((r) => r.test(nome));
+  const simile = re && miei.find((n) => re.test(n));
+  if (simile) return simile;
+  return /orata o branzino/i.test(nome) ? miei.find((n) => SECONDI.test(n)) || "" : "";
+}
 function pianoDalMedico(blockedText, planText, k) {
   const t = totals(k), tg = targets(k);
   // la stessa riga arriva sia tra le bloccate sia nel piano: va contata una volta sola
@@ -1478,8 +1497,9 @@ function pianoDalMedico(blockedText, planText, k) {
   const haGia = (re) => gia.some((l) => re.test(l));
   const out = [];
   // grammi interi a decine che stanno nelle calorie rimaste; sotto il minimo non si propone
-  const metti = (nome, pasto, maxG, minG) => {
-    if (rifiutato(nome) || escluso(nome, k)) return; // escluso con X o Non oggi: non si ripropone
+  const metti = (generico, pasto, maxG, minG) => {
+    const nome = dalPreferito(generico, k);
+    if (!nome || rifiutato(generico) || escluso(generico, k) || out.some((l) => l.startsWith(nome))) return; // escluso con X o Non oggi: non si ripropone
     const uno = parseDiary(`${nome}, 100 g`)[0];
     if (!uno || !(uno.kcal > 0)) return;
     const g = Math.min(maxG, Math.floor((kc / uno.kcal) * 10) * 10);
@@ -1540,9 +1560,10 @@ function bilancia(righe, fisse, k) {
   righe.forEach((l) => aggiungi(l, false));
   // se mancano, si possono aggiungere proteine in polvere e un olio
   const tutte = [...fisse, ...righe];
-  if (!tutte.some((l) => /albume/i.test(l)) && !rifiutato("Albume") && !escluso("Albume", k)) aggiungi("Albume (spuntino), 100 g", true);
-  if (!tutte.some((l) => /whey/i.test(l)) && !rifiutato("JUST WHEY") && !escluso("JUST WHEY", k)) aggiungi("JUST WHEY (spuntino), 10 g", true);
-  if (!tutte.some((l) => /^olio/i.test(l)) && !rifiutato("Olio di oliva") && !escluso("Olio di oliva", k)) aggiungi("Olio di oliva (cena), 10 g", true);
+  const mio = (nome) => (rifiutato(nome) || escluso(nome, k) ? "" : dalPreferito(nome, k));
+  if (!tutte.some((l) => /albume/i.test(l)) && mio("Albume")) aggiungi(`${mio("Albume")} (spuntino), 100 g`, true);
+  if (!tutte.some((l) => /whey/i.test(l)) && mio("JUST WHEY")) aggiungi(`${mio("JUST WHEY")} (spuntino), 10 g`, true);
+  if (!tutte.some((l) => /^olio/i.test(l)) && mio("Olio di oliva")) aggiungi(`${mio("Olio di oliva")} (cena), 10 g`, true);
   fermi.map(somma).forEach((x) => { base.kcal += x.kcal; base.p += x.p; base.c += x.c; base.f += x.f; });
   const voto = () => {
     const x = voci.reduce((a, v) => ({ kcal: a.kcal + (v.uno.kcal * v.g) / 100, p: a.p + (v.uno.p * v.g) / 100, c: a.c + (v.uno.c * v.g) / 100, f: a.f + (v.uno.f * v.g) / 100 }), { ...base });
@@ -1601,6 +1622,9 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
   const needF = () => { const fGia = parseDiary(out.join("\n")).reduce((x, y) => x + (y.f || 0), 0); return tg.fat - t.f - ff - fGia; };
   const add = (name, g, per) => { // per = [kcal, p, c, f] per 100 g
     if (escluso(name, k)) return; // scelto da te: oggi non lo riporto
+    const mioCibo = dalPreferito(name, k);
+    if (!mioCibo) return;
+    if (norm(mioCibo) !== norm(name)) { const u = parseDiary(`${mioCibo}, 100 g`)[0]; name = mioCibo; per = [u.kcal, u.p, u.c, u.f]; }
     // stesso alimento gia proposto: non lo raddoppio
     if (out.some((l) => l.startsWith(name + ","))) return;
     out.push(`${name}, ${g} g`);
@@ -1620,24 +1644,8 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
   };
   const ALB = [45, 10.7, 0.8, 0.2], YOG = [57, 10, 3.6, 0.2], TAC = [135, 29, 0, 2], PAS = [340, 13.5, 64, 2.5];
   // proteine: yogurt greco 0% con 10 g di proteine in polvere (valori dal database e dall'alimento personale), poi albume e tacchino
-  // prima i cibi che mangi di solito (ultimi 30 giorni), con la porzione che usi di solito
   const eatenToday = new Set(((S.days[k] || {}).meals || []).map((m) => norm(m.name).trim()));
   let picked = 0;
-  favoriteFoods(k).forEach((fv) => {
-    if (picked >= 3 || eatenToday.has(norm(fv.name).trim())) return;
-    // se il cibo e tra i tuoi preferiti, lo decidi tu (grammi e abbinamento): qui non lo propongo
-    if ((S.favFoods || []).some((r) => r.split(" + ").some((pz) => { const h = favHitCached(pz); return h && h.name === fv.name; }))) return;
-    // il preferito e il cibo, non la quantita: la porzione abituale e solo un massimo, e si scende se le calorie o i carboidrati non entrano
-    const gMax = /cotoletta/i.test(hit.name) ? Math.min(60, fv.g) : fv.g;
-    const gK = fv.per[0] > 0 ? Math.floor((needK + 150) / (fv.per[0] / 100) / 5) * 5 : gMax;
-    const gC = fv.per[2] > 0 ? Math.floor((needC + 3) / (fv.per[2] / 100) / 5) * 5 : gMax;
-    const gF = fv.per[3] > 0 ? Math.floor(((tg.fat - t.f - ff) + 2) / (fv.per[3] / 100) / 5) * 5 : gMax;
-    let g = Math.min(gMax, gK, gC, gF);
-    // lo yogurt si propone a confezione intera (150 g)
-    if (/yogurt/i.test(hit.name)) g = g >= 100 ? 150 : 0;
-    if (g < 10) return;
-    add(fv.name, g, fv.per); picked++;
-  });
   // cibi preferiti (sezione Profilo): Rigenera sceglie fra questi, decide lui la quantita, senza superare calorie e carboidrati
   const pranzoFinito = k === todayKey() && new Date().getHours() >= 15;
   // l'albume per ultimo: i bicchieri si calcolano sulle proteine che restano dopo gli altri preferiti
@@ -1709,7 +1717,7 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
     const per = [hit.kcal, hit.p, hit.c, hit.f];
     // quantita scelta da te per questo preferito: la uso cosi com'e
     const fissi = (S.favGrams || {})[nome] || null; // quantita fissa, se l'hai impostata sul preferito
-    const bicchieri = (S.favGlasses || {})[nome] || (/albume/i.test(hit.name) ? bicchieriSugg(hit) : 0);
+    let bicchieri = (S.favGlasses || {})[nome] || (/albume/i.test(hit.name) ? bicchieriSugg(hit) : 0);
     // bicchieri di albume: solo se le proteine mancano davvero, e non piu di quelle che servono
     if (needP <= 5 && /albume/i.test(hit.name)) return;
     if (/albume/i.test(hit.name) && bicchieri) bicchieri = Math.min(bicchieri, Math.max(1, Math.ceil(needP / Math.max(1, hit.p * 1.35))));
@@ -1774,7 +1782,7 @@ function autoPlan(blockedText = "", planText = "", k = todayKey()) {
     else { const bg = Math.min(100, Math.round((needC / 0.595) / 5) * 5, Math.floor(Math.max(0, needK) / 2.68 / 10) * 10); if (bg >= 10) add("Pane bianco", bg, [268, 8.1, 59.5, 0.5]); }
   }
   // verdura: riempie senza calorie, solo quando le proteine sono coperte e restano calorie; altrimenti ci pensa la carne
-  if (needP <= 5 && needK > 30) out.push("Verdura cotta senza condimento, 150 g: circa 30 kcal, 2 g di proteine, 6 g di carboidrati, 0 g di grassi");
+  if (needP <= 5 && needK > 30 && dalPreferito("Verdura cotta", k)) out.push("Verdura cotta senza condimento, 150 g: circa 30 kcal, 2 g di proteine, 6 g di carboidrati, 0 g di grassi");
   // completamento verso i target: grassi con le nocciole, carboidrati con il pane entro il limite, proteine con la fesa; si ripete finche le calorie o i target non sono raggiunti
   // ogni giro somma la quantita nell'alimento gia presente (addSum), cosi il ciclo non resta bloccato su una riga gia messa
   for (let giro = 0; giro < 12; giro++) {
@@ -3840,7 +3848,7 @@ function act(a, el) {
         const gK = todayKey(); if (S.escluseRigenera?.[gK]?.length && S.escluseGiorno?.[gK]) { S.escluseGiorno[gK] = S.escluseGiorno[gK].filter((n) => !S.escluseRigenera[gK].includes(n)); S.escluseRigenera[gK] = []; }
         const righe = previsioneBilanciata(gK);
         S.plannedDinner = righe.join("\n"); S.autoLines = righe; S.autoAll = righe; S.planManual = false; S.autoForecast = true; S.forecastSnap = null;
-        save(); render(); toast("Previsione rigenerata"); break;
+        save(); render(); toast(nomiPreferiti().length ? "Previsione rigenerata" : "Aggiungi i tuoi cibi preferiti: la previsione usa solo quelli"); break;
       }
       { const gR = view.date || todayKey(); const tolti = (S.escluseRigenera || {})[gR] || []; if (S.escluseGiorno && S.escluseGiorno[gR] && tolti.length) { const da = [...tolti]; S.escluseGiorno[gR] = S.escluseGiorno[gR].filter((n, i, a) => { const j = da.indexOf(n); if (j >= 0) { da.splice(j, 1); return false; } return true; }); } if (S.escluseRigenera) delete S.escluseRigenera[gR]; }
       // dopo Rigenera la previsione resta com'e: non si chiude da sola
@@ -3852,6 +3860,8 @@ function act(a, el) {
       // Rigenera ricalcola tutto: resta solo cio che hai bloccato, le altre righe (anche quelle non proposte dall'app) vengono rifatte
       // oggi: si tengono le righe gia previste che entrano nei limiti (e le bloccate), cosi Rigenera non cambia idea senza un motivo; aggiunge solo cio che manca
       let kept = (view.date === todayKey() ? vistaPrevisione().split("\n") : sortPlanLines(S.plannedDinner)).filter((l) => l.trim() && !albumeSoloVecchio(l) && (/bloccato/i.test(l) || rigaPreferita(l) || view.date === todayKey()));
+      // le vecchie proposte automatiche non preferite escono con Rigenera
+      kept = kept.filter((l) => /bloccat/i.test(l) || !known.has(l) || rigaPreferita(l));
       // al massimo 2 bicchieri di albume non bloccati: i bicchieri in piu delle versioni vecchie si tolgono
       { let bic = 0; kept = kept.filter((l) => { if (/^albume, bicchiere/i.test(l) && !/bloccat/i.test(l)) { bic++; return bic <= 2; } return true; }); }
       S.autoLines = []; S.autoAll = [];
@@ -3912,14 +3922,14 @@ function act(a, el) {
         const pMancano = targets(view.date).protein - totals(view.date).p - pSum;
         const kRimaste = leftK - kSum;
         const albumeGia = tutte.filter((l) => /^albume\b/i.test(l.trim())).reduce((a, l) => a + gRiga(l), 0);
-        if (S.dieta === false && pMancano > 5 && kRimaste > 20 && albumeGia < 400) {
+        if (S.dieta === false && dalPreferito("Albume", view.date) && pMancano > 5 && kRimaste > 20 && albumeGia < 400) {
           const g = Math.min(400 - albumeGia, Math.floor(kRimaste / 0.45 / 10) * 10, Math.ceil(pMancano / 0.107 / 10) * 10);
           if (g >= 50) { const ab = albumeAbbinatoRighe(tutte, g); if (ab) tutte.push(...ab); else tutte.push(`Albume, ${g} g: circa ${Math.round(g * 0.45)} kcal e ${Math.round(g * 0.107)} g di proteine`); ridotte.push(`albume ${g} g`); }
         }
       }
       S.autoAll = S.autoAll.filter((l) => tutte.includes(l)); S.autoLines = S.autoAll;
       S.plannedDinner = tutte.join("\n"); S.planManual = false;
-      toast([tolteC ? `tolte ${tolteC} voci per i carboidrati` : "", tolte ? `tolte ${tolte} voci non bloccate` : "", ridotte.length ? `ridotte: ${ridotte.join(", ")}` : ""].filter(Boolean).join("; ") || "Proposte automatiche aggiornate");
+      toast(!nomiPreferiti().length ? "Aggiungi i tuoi cibi preferiti: la previsione usa solo quelli" : [tolteC ? `tolte ${tolteC} voci per i carboidrati` : "", tolte ? `tolte ${tolte} voci non bloccate` : "", ridotte.length ? `ridotte: ${ridotte.join(", ")}` : ""].filter(Boolean).join("; ") || "Proposte automatiche aggiornate");
       break;
     }
     case "plan-add-dinner": {
