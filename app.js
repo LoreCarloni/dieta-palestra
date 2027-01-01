@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v652";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v653";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2755,6 +2755,7 @@ function barcodeDialog() {
     <video id="bc-video" autoplay playsinline muted></video>
     <p class="muted small" id="bc-status">Inquadra il codice a barre sulla confezione.</p>
     <label class="btn ghost wide label-file">Scatta una foto del codice<input id="bc-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
+    <label class="btn ghost wide label-file">Il codice non va? Fotografa l'etichetta<input id="label-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
     <div class="field"><label for="bc-manual">Oppure scrivi le cifre sotto le barre</label><input id="bc-manual" type="text" inputmode="numeric" placeholder="8000000000000"></div>
     <button class="btn primary wide" data-act="bc-lookup">Cerca codice</button>`);
   // foto del codice: funziona anche quando la diretta della fotocamera resta nera
