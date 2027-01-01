@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v647";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v648";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -3100,6 +3100,15 @@ async function readLabel(file) {
     document.querySelectorAll("#c-src button").forEach((b) => b.classList.toggle("active", b.dataset.v === dlg().dataset.src));
     const set = (id, x) => { if (x !== null && !isNaN(x)) $("#" + id).value = x; };
     set("c-kcal", v.kcal); set("c-p", v.p); set("c-c", v.c); set("c-f", v.f);
+    // la foto resta accanto ai numeri, e l'app controlla da sola se i conti tornano
+    $("#c-kcal").closest(".field").parentElement.insertAdjacentHTML("beforebegin", `<img id="et-foto" alt="Foto dell'etichetta" src="${URL.createObjectURL(file)}" style="display:block;width:100%;max-height:40vh;object-fit:contain"><p id="et-esito" class="small" role="status"></p>`);
+    const esito = () => {
+      const n = ["c-kcal", "c-p", "c-c", "c-f"].map((id) => num1($("#" + id).value));
+      const ok = n.every((x) => x !== null && x >= 0) && plausibile({ name: "x", kcal: n[0], p: n[1], c: n[2], f: n[3] });
+      $("#et-esito").textContent = ok ? "I conti tornano. Confronta i quattro numeri con la foto e salva." : "Qualcosa non torna: correggi i numeri guardando la foto, oppure rifai la foto più da vicino.";
+    };
+    ["c-kcal", "c-p", "c-c", "c-f"].forEach((id) => $("#" + id).addEventListener("input", esito));
+    esito();
     // il testo letto resta visibile, cosi si capisce cosa correggere
     $("#dlg-body").insertAdjacentHTML("beforeend", `<details class="more"><summary>Testo letto dall'etichetta</summary><pre class="ex">${esc(text.trim() || "(nessun testo riconosciuto)")}</pre></details>`);
     toast(v.kcal == null && v.p == null ? "Non ho riconosciuto i valori: controlla il testo letto e inseriscili a mano" : "Controlla i valori letti prima di salvare");
