@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v636";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v637";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -658,7 +658,7 @@ function refreshForecast() {
 // ---------- Lingua: italiano (predefinito) o inglese ----------
 // T("testo italiano", "English text") restituisce il testo nella lingua scelta nel Profilo
 const T = (it, en) => (S.lang === "en" ? en : it);
-if (!S.lang) S.lang = /^en/i.test(navigator.language || "") ? "en" : "it";
+if (!S.lang) S.lang = "it"; // la schermata principale e in italiano: le finestre devono partire nella stessa lingua
 const NAV_EN = { oggi: "Today", misure: "Measures", report: "Report", coach: "Coach", fumo: "Smoking", giornata: "Day", profilo: "Profile" };
 function applicaLingua() {
   document.documentElement.lang = S.lang === "en" ? "en" : "it";
