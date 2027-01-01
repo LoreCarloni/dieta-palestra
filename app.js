@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v656";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v657";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2866,6 +2866,25 @@ function valoriRiga(riga, grammi) {
   const t = parseDiary(/(\d+(?:[.,]\d+)?)\s*g\b/.test(l) ? l.replace(/(\d+(?:[.,]\d+)?)(\s*)g\b/, `${g}$2g`) : `${l}, ${g} g`).reduce((a, x) => ({ n: a.n + 1, kcal: a.kcal + x.kcal, p: a.p + (x.p || 0), c: a.c + (x.c || 0), f: a.f + (x.f || 0) }), { n: 0, kcal: 0, p: 0, c: 0, f: 0 });
   return t.n ? `<b>${r0(t.kcal)} kcal</b> <span class="muted small">P ${r1(t.p)} C ${r1(t.c)} G ${r1(t.f)}</span>` : "";
 }
+// lo stesso cibo puo avere nomi un po diversi (un altra marca, un altra scansione): due parole in comune bastano per chiederlo
+const paroleCibo = (n) => norm(n).replace(/\(.*?\)/g, " ").split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !/^(alla|allo|con|del|della|per|non)$/.test(w));
+function preferitoSimile(nome) {
+  const a = paroleCibo(nome);
+  return (S.favFoods || []).find((r) => {
+    if (r.includes(" + ")) return false;
+    const b = paroleCibo(r), comuni = a.filter((w) => b.includes(w)).length;
+    return comuni >= 2 || (comuni === 1 && a.length === 1 && b.length === 1);
+  });
+}
+function aggiungiPreferito(nome) {
+  S.favFoods = S.favFoods || [];
+  if (S.favFoods.some((r) => norm(r).trim() === norm(nome).trim())) return;
+  const vecchio = preferitoSimile(nome);
+  if (vecchio && window.confirm(`Nei preferiti c'è già "${vecchio}". Lo sostituisco con "${nome}"?`)) S.favFoods[S.favFoods.indexOf(vecchio)] = nome;
+  else S.favFoods.push(nome);
+  const suo = S.customFoods.find((x) => norm(x.name).trim() === norm(nome).trim());
+  if (suo) suo.fav = true;
+}
 function qtyDialog(f, slot) {
   openDialog(`
     <h3>${esc(f.name)}</h3>
@@ -3215,7 +3234,7 @@ function act(a, el) {
       for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: pastoScelto("q-pasto") || slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
       togliBloccataMangiata(f.name, k);
       // il tasto preferiti: se spuntato e non ancora in lista, il cibo va nei preferiti
-      if ($("#q-fav") && $("#q-fav").checked && !(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim())) { S.favFoods = S.favFoods || []; S.favFoods.push(f.name); const suo = S.customFoods.find((x) => norm(x.name).trim() === norm(f.name).trim()); if (suo) suo.fav = true; }
+      if ($("#q-fav") && $("#q-fav").checked) aggiungiPreferito(f.name);
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
     case "custom-food": dlg().dataset.slot = "giorno"; return customFoodDialog();
