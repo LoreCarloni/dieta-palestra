@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v648";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v649";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -661,6 +661,13 @@ function applicaLingua() {
   });
 }
 // promemoria del backup: se non esporti il file da piu di un giorno, lo ricorda in cima alla schermata
+// promemoria solo per l'autore: prodotti della lista comune ancora da controllare con la foto dell'etichetta
+function avvisoVerifiche() {
+  if (S.dieta === false && !S.autore) return "";
+  const da = (window.SHARED_FOODS || []).filter((f) => f.condiviso);
+  if (!da.length) return "";
+  return `<details class="more"><summary>Da verificare: ${da.length} prodotti scansionati</summary><p class="muted small">Quando puoi, manda in chat la foto della tabella nutrizionale di: ${da.map((f) => esc(f.name)).join(", ")}.</p></details>`;
+}
 function avvisoBackup() {
   if (!Object.values(S.days || {}).some((d) => (d.meals || []).length)) return ""; // niente da salvare: niente avviso
   const ultimo = S.lastExport ? new Date(S.lastExport).getTime() : 0;
@@ -828,7 +835,7 @@ function renderToday() {
     ${d.meals.length ? "" : `<p class="muted small">${T("Ancora nulla. Aggiungi quello che mangi durante la giornata.", "Nothing yet. Add what you eat during the day.")}</p>`}`;
 
   return `
-  ${avvisoBackup()}
+  ${avvisoBackup()}${avvisoVerifiche()}
   ${view.date === todayKey() ? weekCard() : ""}
   <div class="datebar">
     <button class="icon" data-act="prev-day" aria-label="Giorno precedente">‹</button>
@@ -1316,7 +1323,7 @@ function renderProfile(first) {
   const tg = S.profile ? targets(todayKey()) : null;
   return `
   <p class="muted small" style="text-align:center">${T("Versione dell'app: " + VERSIONE_VISIBILE, "App version: " + VERSIONE_VISIBILE)}</p>
-  ${avvisoBackup()}
+  ${avvisoBackup()}${avvisoVerifiche()}
   <button class="btn ghost wide" style="margin-bottom:8px" data-act="med-macro">${T("Macro del medico", "Doctor macros")}: ${S.macroMed && S.macroMed.p ? `${S.macroMed.p} g P, ${S.macroMed.c} g C, ${S.macroMed.f} g G` : T("calcolati dall'app", "calculated by the app")}</button>
   <button class="btn ghost wide" style="margin-bottom:14px" data-act="med-kcal">${T("Target calorie (medico)", "Medical calorie target")}: ${medicalKcal() || T("non impostato", "not set")}</button>
   ${copiaSicurezzaHtml()}
