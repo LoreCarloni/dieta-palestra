@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v649";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v650";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2815,7 +2815,11 @@ async function lookupBarcode(raw) {
   if (code.length < 8 || (code.length >= 12 && !cifraControlloOk(code))) return toast("Codice non valido, riprova");
   const slot = dlg().dataset.slot;
   const known = S.customFoods.find((f) => f.barcode === code);
-  if (known) return qtyDialog(known, slot);
+  if (known) {
+    qtyDialog(known, slot);
+    $("#dlg-body").insertAdjacentHTML("afterbegin", `<p role="status"><b>Controlla i valori.</b> Questo prodotto è già salvato.</p>`);
+    return;
+  }
   openDialog(`<h3>Ricerca del prodotto</h3><p class="muted small">Codice ${esc(code)}...</p>`);
   dlg().dataset.slot = slot;
   try {
@@ -2827,7 +2831,8 @@ async function lookupBarcode(raw) {
       dlg().dataset.slot = slot;
       return;
     }
-    openDialog(`<h3>${esc(f.name)}</h3>
+    openDialog(`<h3>Controlla i valori</h3>
+      <p><b>${esc(f.name)}</b></p>
       <p class="small">Per 100 g: <b>${f.kcal} kcal</b>, proteine ${f.p} g, carboidrati ${f.c} g, grassi ${f.f} g</p>
       <p class="muted small">${f.missing ? "Alcuni valori mancano nel database. " : ""}Confronta questi numeri con la tabella sulla confezione prima di confermare: se coincidono, il prodotto resta salvato e non dovrai rifarlo.</p>
       <button class="btn primary wide" data-act="bc-confirm">I valori coincidono, usa questo prodotto</button>
@@ -3116,6 +3121,7 @@ async function readLabel(file) {
     };
     ["c-kcal", "c-p", "c-c", "c-f"].forEach((id) => $("#" + id).addEventListener("input", esito));
     esito();
+    $("#dlg-body").insertAdjacentHTML("afterbegin", `<h3 role="status">Controlla i valori</h3>`);
     // il testo letto resta visibile, cosi si capisce cosa correggere
     $("#dlg-body").insertAdjacentHTML("beforeend", `<details class="more"><summary>Testo letto dall'etichetta</summary><pre class="ex">${esc(text.trim() || "(nessun testo riconosciuto)")}</pre></details>`);
     toast(v.kcal == null && v.p == null ? "Non ho riconosciuto i valori: controlla il testo letto e inseriscili a mano" : "Controlla i valori letti prima di salvare");
