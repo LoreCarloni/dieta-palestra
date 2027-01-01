@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v646";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v647";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2778,7 +2778,8 @@ async function startScan() {
     if (!dlg().open || !$("#bc-video")) return;
     const hints = new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]]]);
     scanner = new ZXing.BrowserMultiFormatReader(hints, 300);
-    const onResult = (res) => { if (res) { const code = res.getText(); stopScan(); lookupBarcode(code); } };
+    let primaLettura = ""; // il codice vale solo se letto due volte uguale, senza che l'utente faccia nulla
+    const onResult = (res) => { if (res) { const code = res.getText(); if (code !== primaLettura) { primaLettura = code; return; } stopScan(); lookupBarcode(code); } };
     // camera posteriore esplicita, cosi il video non resta nero su iPhone
     try {
       await scanner.decodeFromConstraints({ audio: false, video: { facingMode: { ideal: "environment" } } }, "bc-video", onResult);
@@ -2800,9 +2801,11 @@ function offProduct(p, code) {
   return { name: p.product_name + brand, kcal: Math.round(kcal), p: r1(+n.proteins_100g || 0), c: r1(+n.carbohydrates_100g || 0), f: r1(+n.fat_100g || 0), portion: Math.round(+p.serving_quantity) || 100, cat: "I miei alimenti", barcode: code, missing, src: "Etichetta: codice a barre" };
 }
 
+// l'ultima cifra di un codice a barre conferma le altre: una cifra sbagliata viene scartata
+const cifraControlloOk = (c) => [...c].reverse().reduce((a, x, i) => a + Number(x) * (i % 2 ? 3 : 1), 0) % 10 === 0;
 async function lookupBarcode(raw) {
   const code = String(raw).replace(/\D/g, "");
-  if (code.length < 8) return toast("Codice non valido");
+  if (code.length < 8 || (code.length >= 12 && !cifraControlloOk(code))) return toast("Codice non valido, riprova");
   const slot = dlg().dataset.slot;
   const known = S.customFoods.find((f) => f.barcode === code);
   if (known) return qtyDialog(known, slot);
