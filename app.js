@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v641";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v642";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -669,6 +669,7 @@ function applicaLingua() {
 }
 // promemoria del backup: se non esporti il file da piu di un giorno, lo ricorda in cima alla schermata
 function avvisoBackup() {
+  if (!Object.values(S.days || {}).some((d) => (d.meals || []).length)) return ""; // niente da salvare: niente avviso
   const ultimo = S.lastExport ? new Date(S.lastExport).getTime() : 0;
   if (Date.now() - ultimo < 24 * 3600 * 1000) return "";
   const quando = ultimo ? new Date(ultimo).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "mai";
@@ -1415,10 +1416,10 @@ function renderProfile(first) {
     <div class="grid2">
       <div class="field"><label>${T("Come vuoi essere chiamato (facoltativo)", "What should we call you (optional)")}</label><input name="name" type="text" maxlength="20" value="${esc(p.name || "")}" placeholder="Il tuo nome"></div>
       <div class="field"><label>${T("Sesso", "Sex")}</label><select name="sex">${opt("m", p.sex, T("Uomo", "Man"))}${opt("f", p.sex, T("Donna", "Woman"))}</select></div>
-      <div class="field"><label>${T("Età", "Age")}</label><input name="age" type="number" inputmode="numeric" min="14" max="99" required value="${p.age}"></div>
-      <div class="field"><label>${T("Altezza (cm)", "Height (cm)")}</label><input name="height" type="number" inputmode="numeric" min="120" max="230" required value="${p.height}"></div>
-      <div class="field"><label>${T("Peso iniziale (kg)", "Starting weight (kg)")}</label><input name="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${p.weight}"></div>
-      <div class="field"><label>${T("Peso obiettivo (kg)", "Goal weight (kg)")}</label><input name="goalWeight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${p.goalWeight}"></div>
+      <div class="field"><label>${T("Età", "Age")}</label><input name="age" type="number" inputmode="numeric" min="14" max="99" required value="${first ? "" : p.age}"></div>
+      <div class="field"><label>${T("Altezza (cm)", "Height (cm)")}</label><input name="height" type="number" inputmode="numeric" min="120" max="230" required value="${first ? "" : p.height}"></div>
+      <div class="field"><label>${T("Peso iniziale (kg)", "Starting weight (kg)")}</label><input name="weight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${first ? "" : p.weight}"></div>
+      <div class="field"><label>${T("Peso obiettivo (kg)", "Goal weight (kg)")}</label><input name="goalWeight" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="${first ? "" : p.goalWeight}"></div>
       <div class="field"><label>${T("Ritmo", "Pace")}</label><select name="rate">${opt(0, p.rate, "Mantenimento")}${opt(0.25, p.rate, "Lento, 250 g a settimana")}${opt(0.5, p.rate, "Consigliato, 500 g a settimana")}${opt(0.75, p.rate, "Veloce, 750 g a settimana")}</select></div>
     </div>
     <div class="field"><label>${T("Attività quotidiana, allenamenti esclusi", "Daily activity, excluding workouts")}</label><select name="activity">${opt(1.2, p.activity, "Sedentaria, lavoro alla scrivania")}${opt(1.375, p.activity, "Leggera, spesso in piedi")}${opt(1.55, p.activity, "Moderata, lavoro in movimento")}${opt(1.725, p.activity, "Alta, lavoro fisico")}</select></div>
@@ -4772,7 +4773,11 @@ try { if (S.plannedDinner) save(); } catch (e) { segnalaErrore("pulizia previsio
 try {
   const haStoria = Object.keys(S.days || {}).some((k) => k < "2027-01-01" && (S.days[k].meals || []).length);
   if (!S.autore && !haStoria) {
-    ["fixOrata200", "orataCena2312", "fixAlimento2512c", "fixOlio2512", "fixGamberetti2512b", "fixGrammi2512", "fixBicerin2512", "fixBarillaProtein", "fixSegaleFav", "fixPrefMedico", "fixWeetabix", "fixAlbume2812", "fixNomiCirca", "fixPangrattato", "fixWeetabix21b"].forEach((x) => { S[x] = true; });
+    ["fixOrata200", "orataCena2312", "fixAlimento2512c", "fixOlio2512", "fixGamberetti2512b", "fixGrammi2512", "fixBicerin2512", "fixBarillaProtein", "fixSegaleFav", "fixPrefMedico", "fixWeetabix", "fixAlbume2812", "fixNomiCirca", "fixPangrattato", "fixWeetabix21b", "notaAlbume", "raguAdded", "dishPartsFixed", "momCutletValuesFixed"].forEach((x) => { S[x] = true; });
+    // chi li ha gia ricevuti per errore: via la nota personale e il piatto di famiglia
+    if (S.noteDietologo) S.noteDietologo = S.noteDietologo.filter((n) => !/^L'albume cotto non mi piace/.test(String(n)));
+    S.customFoods = (S.customFoods || []).filter((x) => !(x.name === "Ragù di vitellone e suino" && /ricetta di mamma/i.test(x.src || "")));
+    if (S.profile) save();
     S.dieta = false; // previsione calcolata sul suo profilo, non sullo schema del dietologo dell'autore
   }
 } catch (e) { segnalaErrore("primo avvio", e); }

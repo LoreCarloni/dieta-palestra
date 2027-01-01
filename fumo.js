@@ -806,7 +806,7 @@ function renderFumoSetup(editing) {
         <label>${T("Quando hai smesso (o smetti)", "When you quit (or will quit)")}
           <input type="datetime-local" name="start" value="${toLocalInput(new Date(f.start))}" required></label>
 
-        <label>${T("Sigarette al giorno: 3-4 tollerate dal medico, oltre fa male", "Cigarettes a day: 3-4 tolerated by your doctor, more is harmful")}<input type="number" name="tettoGiorno" min="0" max="40" step="1" value="${f.tettoGiorno || 4}" required></label>        <label>${T("Sigarette al giorno prima di smettere", "Cigarettes a day before quitting")}
+        <label>${T("Il tuo tetto di sigarette al giorno (ogni sigaretta fa male)", "Your daily cigarette limit (every cigarette is harmful)")}<input type="number" name="tettoGiorno" min="0" max="40" step="1" value="${f.tettoGiorno || 4}" required></label>        <label>${T("Sigarette al giorno prima di smettere", "Cigarettes a day before quitting")}
           <input type="number" name="perDay" min="1" max="100" step="1" value="${f.perDay}" required></label>
         <label>${T("Prezzo di un pacchetto in euro", "Price of a pack (euro)")}
           <input type="number" name="packPrice" min="0.5" max="30" step="0.1" value="${f.packPrice}" required></label>
