@@ -630,3 +630,13 @@ h2.tasto-sezione:focus-visible {
 
 #annulla { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 99px; white-space: nowrap; font-size: 0.9rem; }
 #annulla button { background: none; border: 0; color: inherit; font-weight: 700; text-decoration: underline; font-size: 0.9rem; }
+
+/* Due dita che si allargano sopra la fotocamera, per qualche secondo */
+.bc-box { position: relative; }
+.bc-dita { position: absolute; left: 50%; top: 50%; width: 140px; transform: translate(-50%, -50%); pointer-events: none; fill: rgba(255,255,255,0.85); stroke: #fff; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(0,0,0,0.7)); animation: dita-via 0.3s 6s forwards; }
+.bc-dita path { fill: none; }
+.bc-dita .su { animation: dita-su 1.4s ease-out 4; }
+.bc-dita .giu { animation: dita-giu 1.4s ease-out 4; }
+@keyframes dita-su { from { transform: translate(-10px, 10px); } to { transform: translate(10px, -6px); } }
+@keyframes dita-giu { from { transform: translate(10px, -10px); } to { transform: translate(-10px, 6px); } }
+@keyframes dita-via { to { opacity: 0; visibility: hidden; } }

@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v661";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v662";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2753,7 +2753,7 @@ function barcodeDialog() {
   ultimoCodice = "";
   openDialog(`
     <h3>Scansiona il codice a barre</h3>
-    <video id="bc-video" autoplay playsinline muted></video>
+    <div class="bc-box"><video id="bc-video" autoplay playsinline muted></video><svg class="bc-dita" viewBox="0 0 120 80" role="img" aria-label="Allarga con due dita per ingrandire"><g class="su"><circle cx="72" cy="28" r="11"/><path d="M84 18l12-10M88 8h8v8"/></g><g class="giu"><circle cx="48" cy="52" r="11"/><path d="M36 62l-12 10M24 64v8h8"/></g></svg></div>
     <p class="muted small" id="bc-status"><b>Inquadra il codice a barre</b>: è il modo più veloce. Tienilo dritto e ben illuminato; se è piccolo, allarga con due dita per ingrandire.</p>
     <label class="btn ghost wide label-file">Scatta una foto del codice<input id="bc-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
     <label class="btn ghost wide label-file">Codice non letto? Fotografa l'etichetta e controlla i numeri<input id="label-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
@@ -3165,9 +3165,24 @@ function parseLabel(text) {
   return {
     kcal: num(energy),
     p: num(t.match(/prote\S*[^\d]{0,30}(\d+[.,]?\d*)/i)),
-    c: num(t.match(/carboidrati[^\d]{0,30}(\d+[.,]?\d*)/i)),
-    f: num(t.match(/grassi[^\d]{0,30}(\d+[.,]?\d*)/i)),
+    c: num(t.match(/(?:carbo\s?idrati|carbohydrates?)[^\d]{0,30}(\d+[.,]?\d*)/i)),
+    f: num(t.match(/(?:grassi|\bfat\b|lipidi)[^\d]{0,30}(\d+[.,]?\d*)/i)),
   };
+}
+async function preparaFoto(file) {
+  try {
+    const b = await createImageBitmap(file);
+    const k = Math.min(2, 2000 / Math.max(b.width, b.height));
+    const c = document.createElement("canvas"); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    const x = c.getContext("2d"); x.drawImage(b, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const g = Math.max(0, Math.min(255, (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2] - 128) * 1.6 + 128));
+      p[i] = p[i + 1] = p[i + 2] = g;
+    }
+    x.putImageData(d, 0, 0);
+    return c;
+  } catch (e) { return file; }
 }
 async function readLabel(file) {
   if (!file) return;
@@ -3206,7 +3221,8 @@ async function readLabel(file) {
   try {
     const T = await loadTesseract();
     let r;
-    try { r = await T.recognize(file, "ita+eng"); } catch { r = await T.recognize(file, "eng"); }
+    const pronta = await preparaFoto(file);
+    try { r = await T.recognize(pronta, "ita+eng"); } catch { r = await T.recognize(pronta, "eng"); }
     if (!img.isConnected) return; // finestra chiusa o nuova foto nel frattempo
     const text = r.data.text || "";
     const v = parseLabel(text);
