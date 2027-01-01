@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v655";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v656";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2929,7 +2929,7 @@ function customFoodDialog(prefill = "") {
       <button class="btn wide" data-act="scan-barcode">Scansiona il codice a barre</button>
       <label class="btn ghost wide label-file">Fotografa l'etichetta<input id="label-file" type="file" accept="image/*" class="visually-hidden"></label>
     </div>
-    <div class="field"><label>Preferito</label><select id="c-fav"><option value="0">No</option><option value="1">Sì</option></select></div>
+    <div class="field" style="display:none"><label>Preferito</label><select id="c-fav"><option value="0">No</option><option value="1">Sì</option></select></div>
     <div class="field"><label>Nome</label><input id="c-name" type="text" value="${esc(prefill)}"></div>
     <div class="grid2">
       <div class="field"><label>kcal per 100 g</label><input id="c-kcal" type="number" inputmode="decimal" min="0"></div>
@@ -3215,7 +3215,7 @@ function act(a, el) {
       for (let i = 0; i < pz; i++) day(k, true).meals.push({ id: uid(), slot: pastoScelto("q-pasto") || slotFor(dlg().dataset.slot, f.name), name: f.name, g, kcal: (f.kcal * g) / 100, p: (f.p * g) / 100, c: (f.c * g) / 100, f: (f.f * g) / 100, ref, fonte: { src: f.src, barcode: f.barcode, verified: f.verified, kcal: f.kcal, p: f.p, c: f.c, f: f.f } });
       togliBloccataMangiata(f.name, k);
       // il tasto preferiti: se spuntato e non ancora in lista, il cibo va nei preferiti
-      if ($("#q-fav") && $("#q-fav").checked && !(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim())) { S.favFoods = S.favFoods || []; S.favFoods.push(f.name); }
+      if ($("#q-fav") && $("#q-fav").checked && !(S.favFoods || []).some((r) => norm(r).trim() === norm(f.name).trim())) { S.favFoods = S.favFoods || []; S.favFoods.push(f.name); const suo = S.customFoods.find((x) => norm(x.name).trim() === norm(f.name).trim()); if (suo) suo.fav = true; }
       closeDialog(); toast(pz > 1 ? `${pz} aggiunti` : "Aggiunto"); break;
     }
     case "custom-food": dlg().dataset.slot = "giorno"; return customFoodDialog();
