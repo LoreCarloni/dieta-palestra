@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v659";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v660";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2754,9 +2754,9 @@ function barcodeDialog() {
   openDialog(`
     <h3>Scansiona il codice a barre</h3>
     <video id="bc-video" autoplay playsinline muted></video>
-    <p class="muted small" id="bc-status">Inquadra il codice a barre sulla confezione.</p>
+    <p class="muted small" id="bc-status"><b>Inquadra il codice a barre</b>: è il modo più veloce. Tienilo dritto, ben illuminato, a circa 15 cm.</p>
     <label class="btn ghost wide label-file">Scatta una foto del codice<input id="bc-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
-    <label class="btn ghost wide label-file">Il codice non va? Fotografa l'etichetta<input id="label-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
+    <label class="btn ghost wide label-file">Codice non letto? Fotografa l'etichetta e controlla i numeri<input id="label-file" type="file" accept="image/*" capture="environment" class="visually-hidden"></label>
     <div class="field"><label for="bc-manual">Oppure scrivi le cifre sotto le barre</label><input id="bc-manual" type="text" inputmode="numeric" placeholder="8000000000000"></div>
     <button class="btn primary wide" data-act="bc-lookup">Cerca codice</button>`);
   // foto del codice: funziona anche quando la diretta della fotocamera resta nera
@@ -2775,10 +2775,11 @@ function barcodeDialog() {
       URL.revokeObjectURL(url);
       lookupBarcode(res.getText());
     } catch {
-      status("Non riesco a leggere il codice dalla foto. Riprova più vicino e dritto, oppure scrivi le cifre a mano.");
+      status("Codice non letto. Riprova più vicino e dritto, oppure fotografa l'etichetta qui sotto, scrivi il codice e controlla i numeri.");
     }
   });
   startScan();
+  setTimeout(() => { const el = $("#bc-status"); if (el && scanner && $("#bc-video")) el.innerHTML = "<b>Non lo legge?</b> Fotografa l'etichetta qui sotto, scrivi le cifre del codice e controlla i numeri."; }, 12000);
 }
 async function startScan() {
   const status = (t) => { const el = $("#bc-status"); if (el) el.textContent = t; };
