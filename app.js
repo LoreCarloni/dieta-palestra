@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v653";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v654";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -3105,14 +3105,18 @@ async function readLabel(file) {
   dlg().dataset.src = "Valori dall'etichetta del prodotto";
   document.querySelectorAll("#c-src button").forEach((b) => b.classList.toggle("active", b.dataset.v === dlg().dataset.src));
   $("#dlg-body").insertAdjacentHTML("afterbegin", `<h3>Controlla i valori</h3>`);
-  $("#c-kcal").closest(".field").parentElement.insertAdjacentHTML("beforebegin", `<div id="et-box" style="overflow:auto;max-height:40vh;touch-action:pan-x pan-y"><img id="et-foto" alt="Foto dell'etichetta" src="${URL.createObjectURL(file)}" style="display:block;width:100%"></div><p class="muted small">Tocca la foto per ingrandirla, poi trascinala.</p><p id="et-esito" class="small" role="status">Leggo i numeri dalla foto, attendi...</p>`);
+  $("#c-kcal").closest(".field").parentElement.insertAdjacentHTML("beforebegin", `<div id="et-box" style="overflow:auto;max-height:28vh;touch-action:pan-x pan-y"><img id="et-foto" alt="Foto dell'etichetta" src="${URL.createObjectURL(file)}" style="display:block;width:100%;height:28vh;object-fit:contain"></div><p class="muted small">Tocca la foto per ingrandirla, poi trascinala.</p><p id="et-esito" class="small" role="status">Leggo i numeri dalla foto, attendi...</p>`);
   const img = $("#et-foto"), box = img.parentElement;
+  // in cima: titolo, foto, esito e i quattro valori, tutti visibili insieme; il resto va sotto
+  const valoriBox = $("#c-kcal").closest(".field").parentElement;
+  const titolo = [...document.querySelectorAll("#dlg-body h3")].find((h) => h.textContent === "Controlla i valori");
+  titolo.after(box, box.nextElementSibling, $("#et-esito"), valoriBox);
   // un tocco ingrandisce sul punto toccato, un altro torna alla foto intera
   img.addEventListener("click", (ev) => {
     const r = img.getBoundingClientRect();
     const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
     const grande = img.style.width === "300%";
-    img.style.width = grande ? "100%" : "300%";
+    img.style.width = grande ? "100%" : "300%"; img.style.height = grande ? "28vh" : "84vh";
     if (!grande) { box.scrollLeft = x * img.offsetWidth - box.clientWidth / 2; box.scrollTop = y * img.offsetHeight - box.clientHeight / 2; }
   });
   const campi = ["c-kcal", "c-p", "c-c", "c-f"];

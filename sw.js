@@ -1,4 +1,4 @@
-const CACHE = "dieta-palestra-v653";
+const CACHE = "dieta-palestra-v654";
 const FILES = ["./", "index.html", "style.css", "data.js", "verificati.js", "data_crea.js", "app.js", "fumo.js", "en.js", "cibi_en.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
