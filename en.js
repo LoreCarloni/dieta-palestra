@@ -286,7 +286,7 @@ Dieta|Diet
 Misure|Measures
 Fumo|Smoking
 Profilo|Profile
-Copia tutta la schermata|Copy the whole screen
+Segnala un problema: copia la schermata|Report a problem: copy the screen
 Chiudi|Close
 Lingua|Language
 I tuoi dati|Your data

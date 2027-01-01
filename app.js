@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v642";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v643";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -70,15 +70,7 @@ S.planMin = S.planMin || {};
 // i gusti dell'autore valgono solo sul suo dispositivo, aperto una volta con ?autore=1: per gli altri sono sempre spenti
 if (new URLSearchParams(location.search).get("autore") === "1") S.autore = true;
 S.gustiPersonali = S.autore === true;
-const GUSTI_PERSONALI = {
-  myPlan: [
-    { name: "Yogurt greco", qty: "2 vasetti da 150 g" },
-    { name: "Proteine in polvere", qty: "30 g in tutto, 15 g per yogurt" },
-    { name: "Albume", qty: "2 bicchieri da 100 g" },
-    { name: "Pollo", qty: "300 g crudi a sera" },
-  ],
-  abitudini: ["Cotoletta di pollo impanata", "Pane integrale", "Pasta di semola, cotta, bollita", "Olio extravergine d'oliva", "Frutta secca mista"],
-};
+const GUSTI_PERSONALI = { myPlan: [], abitudini: [] };
 S.myPlan = S.myPlan || (S.gustiPersonali ? GUSTI_PERSONALI.myPlan : []);
 // Recupero: il target medico scende a 1250 kcal (una volta sola, senza toccare altri valori scelti dall'utente).
 S.plannedDinner = S.plannedDinner || "";
@@ -333,13 +325,14 @@ function targets(k) {
   const plan = planFor(k);
   // In deficit le proteine restano a 2 g per chilo; nei giorni di recupero salgono a 2,36 g per chilo, circa 150 g al peso attuale, per proteggere il muscolo.
   const refW = Math.min(b.w, (S.profile.goalWeight || b.w) + 10);
-  const protein = Math.round((plan ? 1.5 : 2.0) * refW); // 1,5 g per chilo indicati dal medico (riportati a voce dal paziente)
+  const protein = Math.round((plan && S.dieta !== false ? 1.5 : 2.0) * refW); // 1,5 g per chilo indicati dal medico (riportati a voce dal paziente)
   const med = medicalKcal();
   // il target confermato dal medico vale sempre, anche nei giorni normali
   // il target del medico e la base; nei giorni di recupero si toglie il taglio anche sopra il target del medico
   let kcal = med > 0 ? med : b.kcal;
   // nei giorni di recupero il target scende a 1250 kcal (o meno, se il taglio e maggiore)
-  if (plan) kcal = med > 0 ? med : Math.min(Math.max(0, kcal - plan.cutKcal), 1250); // target confermato dal medico: niente taglio durante il recupero
+  // chi usa l'app sul proprio profilo non scende mai sotto il metabolismo basale
+  if (plan) kcal = med > 0 ? med : S.dieta !== false ? Math.min(Math.max(0, kcal - plan.cutKcal), 1250) : Math.max(kcal - plan.cutKcal, Math.min(kcal, Math.round(b.bmr))); // target confermato dal medico: niente taglio durante il recupero
   // recupero: l'eccesso di carboidrati del giorno prima toglie grammi di carboidrati da oggi, le calorie restano quelle del target
   // l'eccesso di carboidrati di ieri (cibi e bevande registrati) si calcola direttamente dai dati di ieri, senza bisogno di premere Rigenera
   const debito = debitoAccumulato(k);
@@ -745,79 +738,9 @@ function habitDialog() {
     ${missing.slice(0, 3).map((n) => `<div class="row"><span>${esc(n)}</span><button class="btn small-btn primary" data-act="habit-add" data-name="${esc(n)}">Inserisci</button></div>`).join("")}
     <button class="btn ghost wide" data-act="habit-later">Più tardi</button>`);
 }
-// Cotoletta di tacchino fatta come la prepara mamma: una sola volta, come alimento personale modificabile.
-const MOM_CUTLET = { name: "Cotoletta di tacchino (come la fa mamma)", kcal: 133, p: 22.0, c: 2.9, f: 3.6, portion: 130, src: "Ricetta di famiglia: 2 cotolette, 200 g di tacchino, 1 uovo, 15 g di parmigiano, pane grattugiato" };
 // Proteine in polvere: alimento personale, da confermare con l'etichetta del prodotto.
 const PROTEIN_POWDER = { name: "Proteine in polvere", kcal: 380, p: 78, c: 6, f: 5, portion: 10, src: "Stima, da controllare sull'etichetta" };
 // Pasta zucca e pancetta salvato prima dell'elenco ingredienti: ricostruisco gli ingredienti dichiarati (una sola volta, i valori salvati restano)
-// Cotoletta di tacchino della mamma: una cotoletta di 90 g. Un giro: 300 g di tacchino, 2 uova, 40 g di pane grattugiato, 30 g di parmigiano, 10 g di olio, circa 4 cotolette.
-// Ricetta di famiglia: 2 cotolette con 200 g di fesa di tacchino cruda, 1 uovo, 15 g di parmigiano e 15 g di pane grattugiato.
-// Il preparato che avanza nel piatto si butta: si conta circa il 70% di uovo, parmigiano e pane. Una cotoletta pesa circa 130 g.
-const MOM_CUTLET_VALORI = { kcal: 133, p: 22.0, c: 2.9, f: 3.6, portion: 130 };
-// Tutte le cotolette di tacchino (della mamma): nei giorni passati, negli alimenti personali e nella previsione. Una sola volta.
-const COTOLETTA_RE = /cotolett.*(tacchino|mamma)|(tacchino|mamma).*cotolett/i;
-// Righe della previsione con la cotoletta: ricalcolo le kcal sui grammi della riga, qualunque sia il formato.
-function riparaRigheCotoletta(testo) {
-  return String(testo || "").split("\n").map((l) => {
-    if (!/cotoletta di tacchino/i.test(l)) return l;
-    const g = l.match(/(\d+)\s*g\b/);
-    if (!g) return l;
-    return l.replace(/(\d+)\s*kcal/i, `${Math.round(Number(g[1]) * 2.18)} kcal`);
-  }).join("\n");
-}
-function fixAllCotolette() {
-  if (S.cotolettaRigheOk) return;
-  if (S.plannedDinner) S.plannedDinner = riparaRigheCotoletta(S.plannedDinner);
-  Object.values(S.plansByDay || {}).forEach((pd) => { if (pd && pd.p) pd.p = riparaRigheCotoletta(pd.p); });
-  S.cotolettaRigheOk = true; save();
-}
-function fixAllCotolette() {
-  if (S.cotolettaTuttiOk) return;
-  const vals = (g) => ({ kcal: Math.round(g * MOM_CUTLET_VALORI.kcal / 100), p: Math.round(g * MOM_CUTLET_VALORI.p / 100 * 10) / 10, c: Math.round(g * MOM_CUTLET_VALORI.c / 100 * 10) / 10, f: Math.round(g * MOM_CUTLET_VALORI.f / 100 * 10) / 10 });
-  Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
-    if (COTOLETTA_RE.test(m.name) && m.g) Object.assign(m, vals(m.g));
-  }));
-  (S.customFoods || []).forEach((f) => { if (COTOLETTA_RE.test(f.name)) Object.assign(f, { kcal: MOM_CUTLET_VALORI.kcal, p: MOM_CUTLET_VALORI.p, c: MOM_CUTLET_VALORI.c, f: MOM_CUTLET_VALORI.f, portion: MOM_CUTLET_VALORI.portion }); });
-  const riga = (txt) => String(txt || "").replace(/(Cotoletta di tacchino \(come la fa mamma\),\s*)(\d+)\s*g(\s*stima)?\s*(\d+)\s*kcal/gi, (_, pre, g, st) => `${pre}${g} g${st || ""} ${Math.round(Number(g) * MOM_CUTLET_VALORI.kcal / 100)} kcal`);
-  if (S.plannedDinner) S.plannedDinner = riga(S.plannedDinner);
-  Object.values(S.plansByDay || {}).forEach((pd) => { if (pd && pd.p) pd.p = riga(pd.p); });
-  S.cotolettaTuttiOk = true; save();
-}
-function fixMomCutletValues() {
-  if (S.momCutletValuesFixed) return;
-  const c = S.customFoods.find((x) => x.name === MOM_CUTLET.name);
-  if (c) { Object.assign(c, MOM_CUTLET_VALORI); c.src = "Stima dalla ricetta di famiglia: 300 g di tacchino, 2 uova, 40 g di pane grattugiato, 30 g di parmigiano, 10 g di olio, diviso in circa 4 cotolette"; }
-  S.momCutletValuesFixed = true; save();
-}
-function ensureDishParts() {
-  if (S.dishPartsFixed) return;
-  const d = S.customFoods.find((x) => norm(x.name).trim() === "pasta zucca e pancetta" && !x.parts);
-  if (d) {
-    d.parts = [{ name: "Pasta di semola", g: 45 }, { name: "Zucca gialla, fresca", g: 45 }, { name: "Pancetta", g: 15 }, { name: "Olio extravergine d'oliva", g: 10 }];
-    // valori per 100 g: CREA per pasta, zucca e olio; pancetta stimata (400 kcal, 15 g P, 0 C, 36 g G)
-    const per = { "pasta di semola": [341, 13.5, 72.7, 1.2], "zucca gialla, fresca": [29, 1.1, 3.5, 0.1], "pancetta": [400, 15, 0, 36], "olio extravergine d'oliva": [899, 0, 0, 99.9] };
-    let tg = 0, tk = 0, tp = 0, tc = 0, tf = 0;
-    d.parts.forEach((pt) => { const v = per[norm(pt.name).trim()]; tg += pt.g; if (v) { tk += v[0] * pt.g / 100; tp += v[1] * pt.g / 100; tc += v[2] * pt.g / 100; tf += v[3] * pt.g / 100; } });
-    d.kcal = Math.round(tk / tg * 100); d.p = Math.round(tp / tg * 1000) / 10; d.c = Math.round(tc / tg * 1000) / 10; d.f = Math.round(tf / tg * 1000) / 10;
-    d.portion = Math.round(tg); d.src = "Piatto composto, pancetta stimata";
-  }
-  S.dishPartsFixed = true; save();
-}
-// Ragu di vitellone e suino fatto da mamma: una sola volta, con le carni al 50 e 50 e un soffritto stimato di 150 g (modificabile)
-function ensureRagu() {
-  if (S.raguAdded) return;
-  if (!S.customFoods.some((x) => norm(x.name).trim() === "ragu di vitellone e suino")) {
-    const parts = [{ name: "Vitellone per ragù, tagli anteriori (crudo)", g: 250 }, { name: "Maiale per ragù, spalla (crudo)", g: 250 }, { name: "Olio extravergine d'oliva", g: 20 }, { name: "Cipolla", g: 50 }, { name: "Carota", g: 50 }, { name: "Sedano", g: 50 }];
-    const per = { "vitellone per ragu, tagli anteriori (crudo)": [145, 20.5, 0, 7], "maiale per ragu, spalla (crudo)": [133, 19, 0, 6.3], "olio extravergine d'oliva": [899, 0, 0, 99.9], "cipolla": [28, 1, 5.7, 0.1], "carota": [41, 1.1, 7.6, 0.2], "sedano": [23, 2.3, 2.4, 0.2] };
-    let tg = 0, tk = 0, tp = 0, tc = 0, tf = 0;
-    parts.forEach((pt) => { const v = per[norm(pt.name).trim()]; tg += pt.g; if (v) { tk += v[0] * pt.g / 100; tp += v[1] * pt.g / 100; tc += v[2] * pt.g / 100; tf += v[3] * pt.g / 100; } });
-    S.customFoods.push({ name: "Ragù di vitellone e suino", parts, kcal: Math.round(tk / tg * 100), p: Math.round(tp / tg * 1000) / 10, c: Math.round(tc / tg * 1000) / 10, f: Math.round(tf / tg * 1000) / 10, portion: Math.round(tg), src: "Piatto composto, ricetta di mamma: carni 50 e 50, soffritto stimato" });
-  }
-  // il ragu salvato prima risulta "stima": con i valori CREA di tutti gli ingredienti diventa verificato (i valori modificati restano)
-  const rg = S.customFoods.find((x) => norm(x.name).trim() === "ragu di vitellone e suino");
-  if (rg && /stima/i.test(rg.src || "")) rg.src = "CREA 2019: vitellone, suino, cipolla, carota, sedano; ricetta di mamma";
-  S.raguAdded = true; save();
-}
 function ensureBarcodeSources() {
   let n = 0;
   S.customFoods.forEach((f) => { if (f.barcode && !f.src) { f.src = "Etichetta: codice a barre"; n++; } });
@@ -843,18 +766,6 @@ function ensureMcdMacros() {
     if (hit && !(m.p || m.c || m.f) && m.kcal > 0) { m.p = hit.p; m.c = hit.c; m.f = hit.f; n++; }
   }));
   if (n) save();
-}
-function ensureMomCutlet() {
-  if (!S.gustiPersonali) return; // solo sul dispositivo dell'autore
-  if (!S.momPortionFixed) { const c = S.customFoods.find((x) => x.name === MOM_CUTLET.name); if (c) { c.portion = 230; S.momPortionFixed = true; save(); } }
-  // se la cotoletta c'e ma senza valori, le riprendo dalla ricetta (anche dopo che l'app l'ha gia aggiunta)
-  { const c0 = S.customFoods.find((x) => x.name === MOM_CUTLET.name); if (c0 && (S.momVersione !== 3 || !(c0.kcal > 0 && c0.p > 0 && c0.c > 0 && c0.f > 0))) { Object.assign(c0, MOM_CUTLET_VALORI); c0.src = "Ricetta di famiglia: 2 cotolette, 200 g di tacchino, 1 uovo, 15 g di parmigiano, pane grattugiato"; S.momVersione = 3; save(); } }
-  // se la cotoletta di famiglia manca dagli alimenti personali, la rimetto con i suoi valori
-  if (!S.customFoods.some((x) => x.name === MOM_CUTLET.name)) { S.customFoods.push({ ...MOM_CUTLET }); save(); }
-  if (S.momCutletAdded) return;
-  fixMomCutletValues();
-  fixAllCotolette();
-  S.momCutletAdded = true; save();
 }
 function maybeHabitDialog() {
   if (!S.profile || S.habitSeen === todayKey() || !missingHabits().length) return;
@@ -4609,11 +4520,8 @@ window.addEventListener("pageshow", checkUpdate);
 window.addEventListener("focus", checkUpdate);
 setInterval(() => { if (document.visibilityState === "visible") checkUpdate(); }, 60000);
 checkUpdate();
-ensureMomCutlet();
 ensureBarcodeSources();
-ensureDishParts();
 ensureMcdMacros();
-ensureRagu();
 
 // Scorrimento orizzontale con un dito: passa al giorno precedente o successivo (come le frecce ‹ ›).
 (function swipeDays() {
@@ -4769,228 +4677,11 @@ function pulisciPreferiti() {
 }
 try { pulisciPreferiti(); } catch (e) { segnalaErrore("pulizia preferiti", e); }
 try { if (S.plannedDinner) save(); } catch (e) { segnalaErrore("pulizia previsione", e); } // all'avvio ripulisco anche la previsione gia salvata
-// chi installa l'app da zero non deve ricevere le correzioni ne lo schema alimentare fatti sui dati dell'autore
+// chi installa l'app da zero ha la previsione calcolata sul proprio profilo
 try {
   const haStoria = Object.keys(S.days || {}).some((k) => k < "2027-01-01" && (S.days[k].meals || []).length);
-  if (!S.autore && !haStoria) {
-    ["fixOrata200", "orataCena2312", "fixAlimento2512c", "fixOlio2512", "fixGamberetti2512b", "fixGrammi2512", "fixBicerin2512", "fixBarillaProtein", "fixSegaleFav", "fixPrefMedico", "fixWeetabix", "fixAlbume2812", "fixNomiCirca", "fixPangrattato", "fixWeetabix21b", "notaAlbume", "raguAdded", "dishPartsFixed", "momCutletValuesFixed"].forEach((x) => { S[x] = true; });
-    // chi li ha gia ricevuti per errore: via la nota personale e il piatto di famiglia
-    if (S.noteDietologo) S.noteDietologo = S.noteDietologo.filter((n) => !/^L'albume cotto non mi piace/.test(String(n)));
-    S.customFoods = (S.customFoods || []).filter((x) => !(x.name === "Ragù di vitellone e suino" && /ricetta di mamma/i.test(x.src || "")));
-    if (S.profile) save();
-    S.dieta = false; // previsione calcolata sul suo profilo, non sullo schema del dietologo dell'autore
-  }
+  if (!S.autore && !haStoria) { S.dieta = false; if (S.profile) save(); }
 } catch (e) { segnalaErrore("primo avvio", e); }
-// orata impanata: i valori di 200 g erano salvati come valori per 100 g, quindi contati doppi (una volta sola)
-try {
-  if (!S.fixOrata200) {
-    const orata = (n) => /^orata impanata, 200 grammi/i.test(String(n).trim());
-    (S.customFoods || []).forEach((f) => { if (orata(f.name) && f.kcal >= 400) ["kcal", "p", "c", "f"].forEach((x) => { f[x] = Math.round((f[x] / 2) * 10) / 10; }); });
-    Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
-      if (orata(m.name) && m.g >= 150 && m.kcal / m.g > 4) { ["kcal", "p", "c", "f"].forEach((x) => { m[x] /= 2; }); if (m.ref) ["kcal", "p", "c", "f"].forEach((x) => { m.ref[x] /= 2; }); }
-    }));
-    // gia mangiata oggi: la riga bloccata nella previsione non va contata una seconda volta
-    if (day(todayKey()).meals.some((m) => orata(m.name))) S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => !orata(l)).join("\n");
-    S.fixOrata200 = true; save();
-  }
-} catch (e) { segnalaErrore("correzione orata", e); }
-try {
-  if (!S.dietaPulita) { S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => /bloccat/i.test(l)).join("\n"); S.autoLines = []; S.autoAll = []; S.dietaPulita = true; save(); }
-} catch (e) { segnalaErrore("dieta", e); }
-try {
-  if (!S.orataCena2312) {
-    const k0 = todayKey(), m0 = day(k0).meals || [];
-    if (k0 === "2026-12-23" && !m0.some((m) => /orata/i.test(m.name)) && !/orata/i.test(S.plannedDinner || "")) { S.plannedDinner = [S.plannedDinner, "Orata impanata, 200 grammi (cena), 193 g, bloccato"].filter((x) => x && x.trim()).join("\n"); S.planManual = false; }
-    S.orataCena2312 = true; save();
-  }
-} catch (e) { segnalaErrore("orata", e); }
-try {
-  if (!S.notaAlbume) { S.noteDietologo = [...(S.noteDietologo || []), "L'albume cotto non mi piace: posso prenderlo pastorizzato senza cuocerlo, o con cosa lo sostituisco?"]; S.notaAlbume = true; save(); }
-} catch (e) { segnalaErrore("nota", e); }
-try {
-  // orata di oggi rimessa ai grammi indicati da te (193), e proposta cosi le prossime volte
-  if (!S.orata193) {
-    const k0 = todayKey();
-    if (k0 === "2026-12-23") {
-      (day(k0).meals || []).forEach((m) => { if (/orata impanata/i.test(m.name) && m.g === 100) { const r = 1.93; m.g = 193; m.kcal *= r; m.p *= r; m.c *= r; m.f *= r; } });
-      if (S.plannedDinner) S.plannedDinner = S.plannedDinner.replace(/^(Orata impanata[^\n]*?, )100 g/im, "$1193 g");
-    }
-    (S.customFoods || []).forEach((f) => { if (/^orata impanata/i.test(f.name)) f.portion = 193; });
-    S.orata193 = true; save();
-  }
-} catch (e) { segnalaErrore("orata193", e); }
-try {
-  // via "Orata o branzino"; se l'orata impanata di stasera non e tra i mangiati, torna in previsione bloccata
-  if (!S.orataRipresa) {
-    const k0 = todayKey();
-    if (k0 === "2026-12-23") {
-      let righe = (S.plannedDinner || "").split("\n").filter((x) => x.trim() && !/orata o branzino/i.test(x));
-      if (!(day(k0).meals || []).some((m) => /orata/i.test(m.name)) && !righe.some((x) => /orata impanata/i.test(x))) righe.push("Orata impanata (cena), 193 g, bloccato");
-      S.plannedDinner = righe.join("\n"); S.planManual = false;
-    }
-    S.orataRipresa = true; save();
-  }
-} catch (e) { segnalaErrore("orata", e); }
-try {
-  // il menu McDonald's del 24 dicembre, inserito su tua richiesta (una volta sola, se non lo hai gia segnato)
-  if (!S.menu2412 && S.profile) {
-    const d = day("2026-12-24", true);
-    if (todayKey() >= "2026-12-24" && !d.meals.some((m) => /big ?mac|mcnugget/i.test(m.name))) {
-      [["Big Mac", 510, 26, 43, 26], ["Patatine piccole McDonald's", 230, 3, 29, 11], ["Chicken McNuggets, 4 pezzi", 170, 10, 10, 10], ["Salsa agrodolce McDonald's", 50, 0, 12, 0]].forEach(([name, kcal, p, c, f]) => d.meals.push({ id: uid(), slot: "cena", name, g: null, kcal, p, c, f, est: true }));
-    }
-    if (todayKey() >= "2026-12-24") { S.menu2412 = true; save(); }
-  }
-} catch (e) { segnalaErrore("menu", e); }
-try {
-  // una volta sola, solo sulle voci gia presenti: "Alimento" con 40, 100, 150 o 30 calorie prende nome e valori dell'elenco del 25 dicembre; il petto di pollo da 1 caloria esce
-  if (!S.fixAlimento2512c && S.profile && todayKey() === "2026-12-25") {
-    const ms = day("2026-12-25", true).meals;
-    const per = { 40: ["Gamberetti in salsa rosa", 4, 1, 2], 100: ["Tiramisù", 2, 10, 6], 150: ["Pandoro", 3, 17, 8], 30: ["Crema pasticcera", 1, 4, 1] };
-    day("2026-12-25").meals = ms.filter((m) => !(/^pollo, petto, cotto/i.test(m.name) && m.kcal < 5));
-    day("2026-12-25").meals.forEach((m) => {
-      const v = m.name === "Alimento" ? per[Math.round(m.kcal)] : null;
-      if (v) { m.name = v[0]; m.p = v[1]; m.c = v[2]; m.f = v[3]; m.est = true; }
-    });
-    // l'insalata russa si aggiunge solo se non c'e gia una voce con quel nome
-    if (!day("2026-12-25").meals.some((m) => /insalata russa/i.test(m.name))) day("2026-12-25").meals.push({ id: uid(), slot: "cena", name: "Insalata russa", g: null, kcal: 70, p: 2, c: 6, f: 4, est: true });
-    S.fixAlimento2512c = true; save();
-  }
-} catch (e) { segnalaErrore("alimento2512b", e); }
-try {
-  // una volta sola: l'olio da 20 grammi di oggi entra nell'insalata di mare, che era gia condita
-  if (!S.fixOlio2512 && S.profile && todayKey() === "2026-12-25") {
-    const ms = day("2026-12-25", true).meals;
-    const olio = ms.find((m) => /^olio di oliva$/i.test(m.name) && Math.round(m.kcal) === 180);
-    const insal = ms.find((m) => /^insalata di mare$/i.test(m.name));
-    if (olio && insal) {
-      insal.kcal += olio.kcal; insal.f += olio.f; insal.p += olio.p; insal.c += olio.c; insal.est = true;
-      day("2026-12-25").meals = day("2026-12-25").meals.filter((m) => m.id !== olio.id);
-    }
-    S.fixOlio2512 = true; save();
-  }
-} catch (e) { segnalaErrore("olio2512", e); }
-try {
-  // una volta sola: 40 grammi di gamberetti in salsa rosa (stima)
-  if (!S.fixGamberetti2512b && S.profile && todayKey() === "2026-12-25") {
-    const g = day("2026-12-25", true).meals.find((m) => /^gamberetti in salsa rosa$/i.test(m.name));
-    if (g) { g.g = 40; g.kcal = 73; g.p = 5; g.c = 2; g.f = 5; g.est = true; }
-    S.fixGamberetti2512b = true; save();
-  }
-} catch (e) { segnalaErrore("gamberetti2512", e); }
-try {
-  // una volta sola: nell'elenco del 25 dicembre i numeri erano grammi, non calorie
-  if (!S.fixGrammi2512 && S.profile && S.days && S.days["2026-12-25"]) {
-    // nome, numero scritto, calorie, proteine, carboidrati, grassi (stime)
-    const per = [["insalata russa", 70, 170, 2, 6, 15], ["tiramisù", 100, 290, 6, 30, 16], ["pandoro", 150, 615, 12, 75, 30], ["crema pasticcera", 30, 45, 1, 6, 2], ["champagne", 60, 46, 0, 1, 0]];
-    S.days["2026-12-25"].meals.forEach((m) => {
-      const n = m.name.trim().toLowerCase();
-      const v = per.find((x) => x[0] === n && Math.round(m.kcal) === x[1]);
-      if (v) { m.g = v[1]; m.kcal = v[2]; m.p = v[3]; m.c = v[4]; m.f = v[5]; m.est = true; }
-      // l'insalata di mare ha gia dentro l'olio: aggiungo solo il peso
-      if (n === "insalata di mare" && !m.g) m.g = 80;
-    });
-    S.fixGrammi2512 = true; save();
-  }
-} catch (e) { segnalaErrore("grammi2512", e); }
-try {
-  // una volta sola: Bicerin del 25 dicembre, bicchierino da 90 grammi con uno shot di rum (stima)
-  if (!S.fixBicerin2512 && S.profile && S.days && S.days["2026-12-25"]) {
-    const b = S.days["2026-12-25"].meals.find((m) => /^bicerin/i.test(m.name) && !m.g);
-    if (b) { b.g = 90; b.kcal = 230; b.p = 2; b.c = 20; b.f = 9; b.est = true; }
-    S.fixBicerin2512 = true; save();
-  }
-} catch (e) { segnalaErrore("bicerin2512", e); }
-try {
-  // una volta sola: Barilla Protein+ con i valori letti sulla confezione, per 100 g di pasta cruda
-  if (!S.fixBarillaProtein && S.profile) {
-    const e = { kcal: 354, p: 20, c: 63, f: 1.7 };
-    const suo = (n) => /protein\s*(\+|plus)/i.test(n || "") && /barilla|pasta|fusilli|spaghetti|penne/i.test(n);
-    (S.customFoods || []).forEach((x) => { if (suo(x.name)) Object.assign(x, e); });
-    Object.values(S.days || {}).forEach((d) => (d.meals || []).forEach((m) => {
-      if (!suo(m.name) || !m.g) return;
-      ["kcal", "p", "c", "f"].forEach((k) => { m[k] = (e[k] * m.g) / 100; });
-      if (m.ref) Object.assign(m.ref, e);
-      if (m.fonte) Object.assign(m.fonte, e);
-    }));
-    S.fixBarillaProtein = true; save();
-  }
-} catch (e) { segnalaErrore("barillaProtein", e); }
-try {
-  // una volta sola: il pane di segale Trevisan nei preferiti, se non c'e gia un pane di segale
-  if (!S.fixSegaleFav && S.profile) {
-    S.favFoods = S.favFoods || [];
-    if (!S.favFoods.some((n) => /segale/i.test(n))) S.favFoods.push("Pane alla segale integrale (Trevisan)");
-    S.fixSegaleFav = true; save();
-  }
-} catch (e) { segnalaErrore("segaleFav", e); }
-try {
-  // una volta sola: nei preferiti i cibi dello schema che mangi davvero (valori per 100 g, stime, solo se il cibo non e gia salvato)
-  if (!S.fixPrefMedico && S.profile) {
-    S.favFoods = S.favFoods || []; S.customFoods = S.customFoods || [];
-    // come lo riconosco, nome da aggiungere, valori se manca
-    [[/weetabix/i, "Weetabix"], // solo i valori scansionati, nessuna stima
-     [/orata.*impanat/i, "Orata impanata", { kcal: 215, p: 14, c: 14, f: 11, portion: 193 }],
-     [/cotoletta.*pollo/i, "Cotoletta di pollo impanata", { kcal: 220, p: 19, c: 13, f: 10, portion: 150 }],
-     [/cotoletta.*tacchino/i, "Cotoletta di tacchino", { kcal: 210, p: 20, c: 13, f: 9, portion: 150 }],
-     [/yogurt greco/i, "Yogurt greco 0%"],
-     [/fiocchi.*avena/i, "Fiocchi d'avena"],
-     [/fiocchi (di latte|cremosi)/i, "Fiocchi di latte", { kcal: 70, p: 12, c: 3, f: 1, portion: 150 }]
-    ].forEach(([re, nome, val]) => {
-      if (S.favFoods.some((n) => re.test(n))) return;
-      const salvato = S.customFoods.find((x) => re.test(x.name));
-      if (!salvato && val) S.customFoods.push({ name: nome, ...val });
-      S.favFoods.push(salvato ? salvato.name : nome);
-    });
-    S.fixPrefMedico = true; save();
-  }
-} catch (e) { segnalaErrore("prefMedico", e); }
-try {
-  // una volta sola: via la stima del Weetabix, restano solo i valori del codice a barre
-  if (!S.fixWeetabix && S.profile) {
-    S.customFoods = (S.customFoods || []).filter((x) => !(/^weetabix$/i.test(x.name) && x.kcal === 362 && !x.barcode));
-    const suo = S.customFoods.find((x) => /weetabix/i.test(x.name) && x.barcode) || S.customFoods.find((x) => /weetabix/i.test(x.name));
-    if (suo) S.favFoods = [...new Set((S.favFoods || []).map((n) => (/^weetabix$/i.test(n) ? suo.name : n)))];
-    S.fixWeetabix = true; save();
-  }
-} catch (e) { segnalaErrore("weetabix", e); }
-try {
-  // una volta sola, solo il 28 dicembre: 300 grammi di albume strapazzato, meta a pranzo e meta a cena con le verdure
-  if (!S.fixAlbume2812 && S.profile && todayKey() === "2026-12-28") {
-    if (!((S.days[todayKey()] || {}).meals || []).some((m) => /albume/i.test(m.name))) {
-      const altre = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && !(/^albume/i.test(l.trim()) && !/bloccat/i.test(l)));
-      S.plannedDinner = [...altre, "Albume (pranzo), 150 g, bloccato", "Albume (cena), 150 g, bloccato"].join("\n");
-      S.planManual = false;
-    }
-    S.fixAlbume2812 = true; save();
-  }
-} catch (e) { segnalaErrore("albume2812", e); }
-try {
-  // una volta sola: ", circa" in coda a un nome lo faceva leggere come un altro cibo; lo yogurt ripetuto ogni giorno e di 150 grammi
-  if (!S.fixNomiCirca && S.profile) {
-    const pulito = (n) => String(n || "").replace(/,\s*circa$/i, "");
-    [...(S.customFoods || []), ...Object.values(S.days || {}).flatMap((d) => d.meals || [])].forEach((x) => { x.name = pulito(x.name); });
-    S.favFoods = (S.favFoods || []).map(pulito);
-    (S.dailyAuto || []).forEach((m) => { if (/^yogurt/i.test(m.name) && m.g && m.g !== 150) { const r = 150 / m.g; ["kcal", "p", "c", "f"].forEach((c) => { m[c] *= r; }); m.g = 150; } });
-    S.fixNomiCirca = true; save();
-  }
-} catch (e) { segnalaErrore("nomiCirca", e); }
-try {
-  // una volta sola: il dietologo fa contare 15 grammi di pangrattato a cotoletta; la ricetta di famiglia ne contava circa 5
-  if (!S.fixPangrattato && S.profile) {
-    const e = { kcal: 160, p: 23, c: 9, f: 4, portion: 130 };
-    const suo = (n) => /^cotoletta di tacchino \(come/i.test(String(n || "").trim());
-    (S.customFoods || []).forEach((x) => { if (suo(x.name)) Object.assign(x, e); });
-    ((S.days[todayKey()] || {}).meals || []).forEach((m) => { if (suo(m.name) && m.g) ["kcal", "p", "c", "f"].forEach((c) => { m[c] = (e[c] * m.g) / 100; }); });
-    S.fixPangrattato = true; save();
-  }
-} catch (e) { segnalaErrore("pangrattato", e); }
-try {
-  // una volta sola: un Weetabix pesa 21 grammi e ne mangi uno al giorno
-  if (!S.fixWeetabix21b && S.profile) {
-    (S.customFoods || []).forEach((x) => { if (/weetabix/i.test(x.name)) { x.piece = 21; x.portion = 21; S.favGrams = S.favGrams || {}; S.favGrams[x.name] = 21; } });
-    S.fixWeetabix21b = true; save();
-  }
-} catch (e) { segnalaErrore("weetabix21", e); }
 try { pulisciNomi(); save(); } catch (e) { segnalaErrore("nomi", e); }
 try { applyHabits(todayKey()); } catch (e) { segnalaErrore("abitudini", e); }
 try { render(); } catch (e) { segnalaErrore("disegno", e); const m = document.getElementById("main"); if (m) m.innerHTML = `<section class="card"><h2>Errore</h2>${erroriApp.map((x) => `<p class="small">${esc(x)}</p>`).join("")}</section>`; }
