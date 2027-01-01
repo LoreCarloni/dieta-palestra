@@ -594,11 +594,22 @@ regole.push(
   [/(\d+) giorni\b/g, "$1 days"], [/(\d+) giorno\b/g, "$1 day"], [/(\d+) minuti\b/g, "$1 minutes"],
   [/(\d+) di (\d+) g\b/g, "$1 of $2 g"], [/(\d[\d.,]*) di (\d)/g, "$1 of $2"], [/\bgiorno ([A-E])\b/g, "day $1"], [/^Giorno (\d)/, "Day $1"], [/\b(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) (\d{4})/g, (m, a, y) => ({gennaio:"January",febbraio:"February",marzo:"March",aprile:"April",maggio:"May",giugno:"June",luglio:"July",agosto:"August",settembre:"September",ottobre:"October",novembre:"November",dicembre:"December"}[a]) + " " + y], [/(\d+) a (\d+) (reps|ripetizioni)/g, "$1 to $2 reps"]
 );
+// tutti i nomi dei cibi dell'archivio, i piu lunghi per primi
+let reCibi = null;
+function cibi() {
+  if (reCibi) return reCibi;
+  const nomi = [];
+  try { allFoods().forEach((f) => nomi.push(norm(String(f.name)))); } catch (e) { return /(?!)/g; }
+  nomi.push("Albume", "Pane", "Pasta", "Insalata", "Olio di oliva");
+  const u = [...new Set(nomi)].sort((a, b) => b.length - a.length);
+  reCibi = new RegExp("(?<![A-Za-zÀ-ÿ])(?:" + u.map(esc2).join("|") + ")(?![A-Za-zÀ-ÿ])", "g");
+  return reCibi;
+}
 function traduci(s) {
   const t = norm(s);
   if (!t) return s;
   let out = esatte.get(t);
-  if (out === undefined) { out = t; regole.forEach(([re, en]) => { out = out.replace(re, en); }); }
+  if (out === undefined) { out = t.replace(cibi(), (m) => window.nomeInglese(m)); regole.forEach(([re, en]) => { out = out.replace(re, en); }); }
   return out === t ? s : s.match(/^\s*/)[0] + out + s.match(/\s*$/)[0];
 }
 window.traduciInglese = traduci;

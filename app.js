@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v639";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v640";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2156,7 +2156,7 @@ function tokenScore(t, words) {
 }
 // la ricerca nel database si ricorda per ogni testo: il calcolo dei totali la ripete molte volte
 function searchFoods(q) {
-  const key = String(q) + "|" + (S.customFoods || []).length;
+  const key = String(q) + "|" + (S.customFoods || []).length + "|" + S.lang;
   if (!_searchCache.has(key)) { if (_searchCache.size > 2000) _searchCache.clear(); _searchCache.set(key, searchFoodsRaw(q)); }
   return _searchCache.get(key);
 }
@@ -2171,7 +2171,12 @@ function searchFoodsRaw(q) {
     .filter((f) => f.perServing || (Number(f.kcal) > 0))
     .map((f) => {
       const words = norm(f.name).split(/[^a-z0-9]+/).filter(Boolean);
-      const scores = tokens.map((t) => tokenScore(t, words));
+      let scores = tokens.map((t) => tokenScore(t, words));
+      // con l'app in inglese si puo cercare anche con il nome inglese del cibo
+      if (scores.some((x) => x === 0) && S.lang === "en" && window.nomeInglese) {
+        const inglesi = norm(window.nomeInglese(f.name)).split(/[^a-z0-9]+/).filter(Boolean);
+        scores = tokens.map((t) => tokenScore(t, inglesi));
+      }
       if (scores.some((x) => x === 0)) return null;
       return { f, score: scores.reduce((a, b) => a + b, 0) + (f.seen ? Math.min(f.seen, 10) * 0.1 : 0) };
     })
