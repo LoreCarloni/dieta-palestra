@@ -17,6 +17,19 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if false;
     }
+    // Valori letti dalle etichette: una voce per utente e per codice, mai modificabile.
+    match /alimenti_proposte/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['barcode', 'name', 'kcal', 'p', 'c', 'f', 'portion', 'uid'])
+        && request.resource.data.keys().hasAll(['barcode', 'name', 'kcal', 'p', 'c', 'f', 'uid'])
+        && id == request.resource.data.barcode + '_' + request.resource.data.uid
+        && request.resource.data.kcal is number && request.resource.data.kcal > 0 && request.resource.data.kcal <= 900
+        && request.resource.data.p is number && request.resource.data.p >= 0
+        && request.resource.data.c is number && request.resource.data.c >= 0
+        && request.resource.data.f is number && request.resource.data.f >= 0
+        && request.resource.data.p + request.resource.data.c + request.resource.data.f <= 100.5;
+      allow update, delete: if false;
+    }
     // Tutto il resto: chiuso.
     match /{document=**} {
       allow read, write: if false;

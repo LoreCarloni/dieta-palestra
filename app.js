@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v658";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v659";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -2750,6 +2750,7 @@ function loadZxing() {
 function stopScan() { if (scanner) { try { scanner.reset(); } catch {} scanner = null; } }
 
 function barcodeDialog() {
+  ultimoCodice = "";
   openDialog(`
     <h3>Scansiona il codice a barre</h3>
     <video id="bc-video" autoplay playsinline muted></video>
@@ -2811,6 +2812,7 @@ function offProduct(p, code) {
 
 // l'ultima cifra di un codice a barre conferma le altre: una cifra sbagliata viene scartata
 const cifraControlloOk = (c) => [...c].reverse().reduce((a, x, i) => a + Number(x) * (i % 2 ? 3 : 1), 0) % 10 === 0;
+let ultimoCodice = "";
 async function lookupBarcode(raw) {
   const code = String(raw).replace(/\D/g, "");
   if (code.length < 8 || (code.length >= 12 && !cifraControlloOk(code))) return toast("Codice non valido, riprova");
@@ -2821,6 +2823,9 @@ async function lookupBarcode(raw) {
     $("#dlg-body").insertAdjacentHTML("afterbegin", `<p role="status"><b>Controlla i valori.</b> Questo prodotto è già salvato.</p>`);
     return;
   }
+  ultimoCodice = code;
+  const ufficiale = (window.SHARED_FOODS || []).find((f) => f.barcode === code && !f.condiviso);
+  if (ufficiale) return qtyDialog(ufficiale, slot);
   openDialog(`<h3>Ricerca del prodotto</h3><p class="muted small">Codice ${esc(code)}...</p>`);
   dlg().dataset.slot = slot;
   try {
@@ -3168,6 +3173,7 @@ async function readLabel(file) {
     img.style.width = grande ? "100%" : "300%"; img.style.height = grande ? "28vh" : "84vh";
     if (!grande) { box.scrollLeft = x * img.offsetWidth - box.clientWidth / 2; box.scrollTop = y * img.offsetHeight - box.clientHeight / 2; }
   });
+  valoriBox.insertAdjacentHTML("afterend", `<div class="field"><label>Codice a barre, le cifre sotto le barre (facoltativo: se lo scrivi, i valori aiutano gli altri utenti)</label><input id="c-barcode" type="text" inputmode="numeric" value="${esc(ultimoCodice)}"></div>`);
   const campi = ["c-kcal", "c-p", "c-c", "c-f"];
   const esito = () => {
     const n = campi.map((id) => num1($("#" + id).value));
@@ -3291,6 +3297,11 @@ function act(a, el) {
       }
       // valori presi dall'etichetta della confezione: verificati
       if (/etichetta/i.test(f.src) && !prud) f.verified = true;
+      const codice = String(($("#c-barcode") || {}).value || "").replace(/\D/g, "");
+      if (codice) {
+        if (codice.length < 8 || (codice.length >= 12 && !cifraControlloOk(codice))) return toast("Codice a barre non valido: correggilo o lascialo vuoto");
+        if (f.verified && plausibile(f)) { f.barcode = codice; proponiAlimento(f); }
+      }
       const twin = sameValuesFood(f);
       if (twin) return qtyDialog({ ...twin, cat: "I miei alimenti" }, dlg().dataset.slot); // stessi valori: uso l'alimento gia esistente
       S.customFoods = S.customFoods.filter((x) => x.name !== f.name).concat(f);
@@ -4743,7 +4754,37 @@ async function caricaAlimentiScansionati() {
       const ok = (window.VERIFICATI || {})[f.barcode];
       return ok ? { ...f, ...ok, src: "Etichetta: controllata da noi" } : { ...f, condiviso: true, src: "Condiviso da un altro utente: in attesa di controllo" };
     });
+    try {
+      const q = await x.fs.getDocs(x.fs.collection(x.db, "alimenti_proposte"));
+      const proposte = [];
+      q.forEach((d) => proposte.push(d.data()));
+      const ok = confermati(proposte), codici = new Set(ok.map((f) => f.barcode));
+      window.SHARED_FOODS = window.SHARED_FOODS.filter((f) => !codici.has(f.barcode)).concat(ok);
+    } catch (e) {}
     if (typeof render === "function") render();
+  } catch (e) {}
+}
+// due utenti diversi che leggono gli stessi valori dalla confezione rendono il prodotto ufficiale per tutti
+const UTENTI_PER_CONFERMA = 2;
+const stessiValori = (a, b) => ["kcal", "p", "c", "f"].every((x) => Math.abs(a[x] - b[x]) <= (x === "kcal" ? Math.max(5, a[x] * 0.03) : Math.max(0.5, a[x] * 0.05)));
+function confermati(proposte) {
+  const per = {};
+  proposte.filter((v) => v && v.barcode && v.uid && plausibile(v)).forEach((v) => (per[v.barcode] = per[v.barcode] || []).push(v));
+  return Object.values(per).map((lista) => {
+    const base = lista.find((a) => new Set(lista.filter((b) => stessiValori(a, b)).map((b) => b.uid)).size >= UTENTI_PER_CONFERMA);
+    if (!base) return null;
+    const { uid: chi, ...voce } = base;
+    return { ...voce, cat: "Scansionati", src: "Etichetta: confermata da due utenti" };
+  }).filter(Boolean);
+}
+async function proponiAlimento(f) {
+  if (!f || !f.barcode || !plausibile(f)) return;
+  const x = await firebaseDb();
+  if (!x) return;
+  try {
+    if (!S.idAnonimo) { S.idAnonimo = uid() + uid(); save(); }
+    const voce = { name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion || 100, barcode: String(f.barcode), uid: S.idAnonimo };
+    await x.fs.setDoc(x.fs.doc(x.db, "alimenti_proposte", `${f.barcode}_${S.idAnonimo}`), voce);
   } catch (e) {}
 }
 // un prodotto scansionato da un utente va nella lista di tutti (chiave: codice a barre)
