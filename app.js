@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v644";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v645";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -1980,7 +1980,7 @@ function foodDialog() {
 }
 const norm = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\bcroissant\b/g, "cornetto").replace(/\bbrioche\b/g, "cornetto");
 // Un alimento e verificato solo se la fonte e una tabella ufficiale o un'etichetta, non una stima o un valore dichiarato.
-const isVerified = (f) => !!(f.barcode || f.verified) || (/CREA|tabella|etichetta/i.test(f.src || "") && !/stima|dichiarat|calcolat/i.test(f.src || ""));
+const isVerified = (f) => !f.condiviso && (!!(f.barcode || f.verified) || (/CREA|tabella|etichetta/i.test(f.src || "") && !/stima|dichiarat|calcolat/i.test(f.src || "")));
 // controllo di coerenza: le calorie devono tornare con i macro, e nessun macro puo superare 100 g per 100 g
 const valuesOk = (f) => {
   const k = +f.kcal || 0, p = +f.p || 0, c = +f.c || 0, fat = +f.f || 0;
@@ -3133,6 +3133,7 @@ function act(a, el) {
       save();
       pubblicaAlimentoScansionato(f);
       closeDialog();
+      if (!plausibile(f)) return alert(`Salvato solo per te: le calorie di "${f.name}" non tornano con proteine, carboidrati e grassi. Controlla l'etichetta e correggi i valori.`);
       return toast(`Salvato nell'archivio: ${f.name}. Per mangiarlo cercalo nella ricerca.`);
     }
     case "food-cat": return foodCat(el.dataset.c);
@@ -4649,18 +4650,27 @@ async function caricaAlimentiScansionati() {
     const snap = await x.fs.getDocs(x.fs.collection(x.db, "alimenti_scansionati"));
     const lista = [];
     snap.forEach((d) => lista.push(d.data()));
-    window.SHARED_FOODS = lista;
+    // secondo controllo: entrano solo valori plausibili, e restano da verificare sull'etichetta
+    window.SHARED_FOODS = lista.filter(plausibile).map((f) => ({ ...f, condiviso: true, src: "Condiviso da un altro utente: confronta con l'etichetta" }));
     if (typeof render === "function") render();
   } catch (e) {}
 }
 // un prodotto scansionato da un utente va nella lista di tutti (chiave: codice a barre)
+// valori per 100 g che possono esistere davvero: calorie coerenti con i macro, niente numeri impossibili
+function plausibile(f) {
+  const n = [f && f.kcal, f && f.p, f && f.c, f && f.f].map(Number);
+  return !!(f && f.name) && n.every((x) => Number.isFinite(x) && x >= 0) && n[0] > 0 && n[0] <= 900 && n[1] + n[2] + n[3] <= 100.5 && valuesOk(f);
+}
 async function pubblicaAlimentoScansionato(f) {
-  if (!f || !f.barcode) return;
+  if (!f || !f.barcode || !plausibile(f)) return;
   const x = await firebaseDb();
   if (!x) return;
   try {
     const voce = { name: f.name, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion || 100, barcode: String(f.barcode), src: f.src || "Etichetta: codice a barre", cat: "Scansionati" };
-    await x.fs.setDoc(x.fs.doc(x.db, "alimenti_scansionati", String(f.barcode)), voce);
+    const doc = x.fs.doc(x.db, "alimenti_scansionati", String(f.barcode));
+    // il primo valore condiviso non viene sovrascritto da chi arriva dopo
+    if (x.fs.getDoc && (await x.fs.getDoc(doc)).exists()) return;
+    await x.fs.setDoc(doc, voce);
   } catch (e) {}
 }
 caricaAlimentiScansionati();

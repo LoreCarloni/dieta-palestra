@@ -4,10 +4,17 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // Lista condivisa dei cibi scansionati: tutti possono leggere,
-    // scrivere solo voci con almeno barcode, nome e kcal; nessuna cancellazione.
+    // solo aggiunte con valori plausibili; nessuna modifica o cancellazione.
     match /alimenti_scansionati/{barcode} {
       allow read: if true;
-      allow create, update: if request.resource.data.keys().hasAll(['barcode', 'name', 'kcal']);
+      // si puo solo aggiungere un prodotto nuovo con valori possibili; nessuno lo sovrascrive
+      allow create: if request.resource.data.keys().hasAll(['barcode', 'name', 'kcal', 'p', 'c', 'f'])
+        && request.resource.data.kcal is number && request.resource.data.kcal > 0 && request.resource.data.kcal <= 900
+        && request.resource.data.p is number && request.resource.data.p >= 0
+        && request.resource.data.c is number && request.resource.data.c >= 0
+        && request.resource.data.f is number && request.resource.data.f >= 0
+        && request.resource.data.p + request.resource.data.c + request.resource.data.f <= 100.5;
+      allow update: if false;
       allow delete: if false;
     }
     // Tutto il resto: chiuso.
