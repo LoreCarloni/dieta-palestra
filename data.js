@@ -1,6 +1,19 @@
 // Database alimenti: valori per 100 g (kcal, proteine, carboidrati, grassi) e porzione tipica in grammi.
 // Valori medi indicativi (tabelle CREA ed etichette comuni).
 const FOODS = [
+  // McDonald's Italia
+  ["McDonald's Big Mac", 231.5, 11.5, 17.9, 12.3, 235, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's McChicken", 229.9, 10.8, 23.7, 9.8, 194, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Cheeseburger", 266.1, 13.9, 26.1, 11.3, 115, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Hamburger", 243.0, 13.0, 27.0, 8.9, 100, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Crispy McBacon", 291.4, 16.0, 18.3, 16.6, 175, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Filet-O-Fish", 242.2, 11.1, 26.7, 10.4, 135, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's McNuggets, 4 pezzi (chicken nuggets)", 250.0, 15.7, 20.0, 11.9, 70, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's McNuggets, 6 pezzi (chicken nuggets)", 249.5, 15.7, 20.0, 11.9, 105, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Patatine piccole", 282.5, 3.8, 33.8, 13.8, 80, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Patatine medie", 284.3, 3.7, 33.9, 13.9, 115, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Patatine grandi", 285.3, 3.7, 34.0, 14.0, 150, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
+  ["McDonald's Salsa agrodolce", 170.0, 0.0, 40.0, 0.0, 30, "Piatti pronti", "Tabella ufficiale McDonald's Italia, per porzione"],
   ["Focaccia", 300, 8, 50, 9, 80, "Cereali e derivati", "Stima (non verificata): focaccia genovese o da forno, valori medi"],
   // Colazione e latticini
   ["Latte parzialmente scremato", 46, 3.5, 5, 1.5, 200, "Colazione", "CREA 2019: Latte di vacca, pastorizzato, parzialmente scremato"],
