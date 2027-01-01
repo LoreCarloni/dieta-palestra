@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v645";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v646";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -4651,7 +4651,10 @@ async function caricaAlimentiScansionati() {
     const lista = [];
     snap.forEach((d) => lista.push(d.data()));
     // secondo controllo: entrano solo valori plausibili, e restano da verificare sull'etichetta
-    window.SHARED_FOODS = lista.filter(plausibile).map((f) => ({ ...f, condiviso: true, src: "Condiviso da un altro utente: confronta con l'etichetta" }));
+    window.SHARED_FOODS = lista.filter(plausibile).map((f) => {
+      const ok = (window.VERIFICATI || {})[f.barcode];
+      return ok ? { ...f, ...ok, src: "Etichetta: controllata da noi" } : { ...f, condiviso: true, src: "Condiviso da un altro utente: in attesa di controllo" };
+    });
     if (typeof render === "function") render();
   } catch (e) {}
 }
