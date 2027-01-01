@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v654";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v655";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -3111,6 +3111,10 @@ async function readLabel(file) {
   const valoriBox = $("#c-kcal").closest(".field").parentElement;
   const titolo = [...document.querySelectorAll("#dlg-body h3")].find((h) => h.textContent === "Controlla i valori");
   titolo.after(box, box.nextElementSibling, $("#et-esito"), valoriBox);
+  // foto sbagliata: si rifa subito, con lo stesso tasto portato sotto la foto
+  const rifai = document.querySelector("#dlg-body #label-file").closest("label");
+  rifai.firstChild.textContent = "Foto sbagliata? Rifai la foto";
+  box.after(rifai);
   // un tocco ingrandisce sul punto toccato, un altro torna alla foto intera
   img.addEventListener("click", (ev) => {
     const r = img.getBoundingClientRect();
