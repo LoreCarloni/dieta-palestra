@@ -1,5 +1,5 @@
 // versione in esecuzione: unico valore per l'etichetta in entrambe le lingue e per il controllo di aggiornamento (deve coincidere con CACHE in sw.js)
-const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v668";
+const VERSIONE_IN_ESECUZIONE = "dieta-palestra-v669";
 const VERSIONE_VISIBILE = VERSIONE_IN_ESECUZIONE.replace("dieta-palestra-", "");
 // memorie delle ricerche: definite per prime, perche il salvataggio le svuota anche all'avvio
 var _searchCache = new Map();
@@ -415,7 +415,7 @@ function vaiAllaSezioneDopo() {
 const PASTI = ["colazione", "pranzo", "spuntino", "cena"];
 // il pasto di default di un cibo, dal nome
 const pastoDiDefault = (nome) => {
-  if (/yogurt/.test(nome)) return "colazione";
+  if (/yogurt|weetabix|muesli|granola|corn ?flakes/.test(nome)) return "colazione";
   if (/pasta|riso|pane/.test(nome)) return "pranzo";
   if (/albume|latte|fiocchi|cereal/.test(nome)) return "spuntino";
   // il pesce di default va a pranzo, la carne a cena
@@ -1313,7 +1313,7 @@ function favCardHtml(conPrevisione = false) {
   const righe = (S.favFoods || []).map((r, i) => ({ r, i }));
   const bloc = (pasto) => {
     const elenco = righe.filter(({ r }) => pastoDiPreferito(norm(r.split(" + ")[0])) === pasto);
-    const corpo = elenco.map(({ r, i }) => `<div class="fav-row">${r.split(" + ").map((x) => { const fd = searchFoods(x).find((y) => !y.perServing && norm(y.name) === norm(x).trim()) || searchFoods(x).find((y) => !y.perServing); return `<span class="fav-food">${esc(x)} ${fd ? sourceBadge(fd) : ""}${true ? ` <button class="pa" data-act="fav-g" data-name="${esc(x)}">${(S.favGrams || {})[x] ? `${(S.favGrams || {})[x]} g` : "grammi"}</button>` : ""}</span>`; }).join('<span class="fav-plus">+</span>')}<span class="fav-tools"><select class="fav-slot" data-r="${esc(r)}">${PASTI.map((p) => `<option value="${p}" ${p === pasto ? "selected" : ""}>${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select>${(() => { const hit0 = favHitCached(r.split(" + ")[0]); const nomeEsatto = norm(hit0 ? hit0.name : r.split(" + ")[0]).trim(); const b0 = (S.plannedDinner || "").split("\n").some((l) => /bloccat/i.test(l) && norm(l.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "")).trim() === nomeEsatto); return b0 ? "<span class=\"pa on\">Bloccato oggi</span>" : `<button class="pa" data-act="fav-blocca" data-i="${i}">Blocca oggi</button>`; })()}<button class="pa" data-act="fav-plus" data-i="${i}">+ abbina</button><button class="pa" data-act="fav-del" data-i="${i}" aria-label="Togli">×</button></span>${view.favGramsKey && r.split(" + ").some((x) => x === view.favGramsKey) ? `<div class="fav-grams"><div class="field"><label class="muted small">${esc(view.favGramsKey)}, grammi</label><input class="fav-gin" type="number" inputmode="decimal" data-name="${esc(view.favGramsKey)}" value="${(S.favGrams || {})[view.favGramsKey] || ""}" placeholder="per esempio 150"></div><button class="btn primary" data-act="fav-g-save">Salva</button></div>` : ""}${pair === i ? `<div class="field"><input id="fav-pair" type="search" placeholder="Scrivi il secondo cibo e scegli dall'elenco" autocomplete="off"></div><div id="fav-list-pair" class="list"></div>` : ""}</div>`).join("");
+    const corpo = elenco.map(({ r, i }) => `<div class="fav-row">${r.split(" + ").map((x) => { const fd = searchFoods(x).find((y) => !y.perServing && norm(y.name) === norm(x).trim()) || searchFoods(x).find((y) => !y.perServing); return `<span class="fav-food">${esc(x)} ${fd ? sourceBadge(fd) : ""}${true ? ` <button class="pa" data-act="fav-g" data-name="${esc(x)}">${(S.favGrams || {})[x] ? `${(S.favGrams || {})[x]} g` : "grammi"}</button>` : ""}</span>`; }).join('<span class="fav-plus">+</span>')}<span class="fav-tools"><select class="fav-slot" data-r="${esc(r)}">${PASTI.map((p) => `<option value="${p}" ${p === pasto ? "selected" : ""}>${p[0].toUpperCase() + p.slice(1)}</option>`).join("")}</select>${(() => { const hit0 = favHitCached(r.split(" + ")[0]); const nomeEsatto = norm(hit0 ? hit0.name : r.split(" + ")[0]).trim(); const b0 = (S.plannedDinner || "").split("\n").some((l) => /bloccat/i.test(l) && norm(l.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "")).trim() === nomeEsatto); return b0 ? "<span class=\"pa on\">Bloccato oggi</span>" : `<button class="pa" data-act="fav-blocca" data-i="${i}">Blocca oggi</button>`; })()}<button class="pa" data-act="fav-prev" data-i="${i}">In previsione</button><button class="pa" data-act="fav-mangiato" data-i="${i}">Mangiato</button><button class="pa" data-act="fav-plus" data-i="${i}">+ abbina</button><button class="pa" data-act="fav-del" data-i="${i}" aria-label="Togli">×</button></span>${view.favGramsKey && r.split(" + ").some((x) => x === view.favGramsKey) ? `<div class="fav-grams"><div class="field"><label class="muted small">${esc(view.favGramsKey)}, grammi</label><input class="fav-gin" type="number" inputmode="decimal" data-name="${esc(view.favGramsKey)}" value="${(S.favGrams || {})[view.favGramsKey] || ""}" placeholder="per esempio 150"></div><button class="btn primary" data-act="fav-g-save">Salva</button></div>` : ""}${pair === i ? `<div class="field"><input id="fav-pair" type="search" placeholder="Scrivi il secondo cibo e scegli dall'elenco" autocomplete="off"></div><div id="fav-list-pair" class="list"></div>` : ""}</div>`).join("");
     const previsione = conPrevisione ? planItemsHtml(true, pasto) : "";
     const hasPrevisione = previsione && !previsione.includes("Scrivi colazione");
     return `${corpo}${hasPrevisione ? `<div class="pasto-previsione">${previsione}</div>` : ""}`;
@@ -3452,12 +3452,15 @@ function act(a, el) {
       setTimeout(() => { S.lastAdded = null; document.querySelectorAll(".plan-item.nuovo").forEach((x) => x.classList.remove("nuovo")); }, 4000);
       break;
     }
+    case "fav-prev":
+    case "fav-mangiato":
     case "fav-blocca": {
       // il preferito va nella previsione di oggi, nel suo pasto, come riga bloccata
       const riga = (S.favFoods || [])[+el.dataset.i];
       if (!riga) break;
       const pezzi = riga.split("+").map((x) => x.trim()).filter(Boolean);
       const trovati = pezzi.map((pz) => ({ pz, hit: favHitCached(pz) })).filter((x) => x.hit);
+      if (!trovati.length && el.dataset.act !== "fav-blocca") return favMsg("Questo cibo non ha valori salvati: aggiungilo con Nuovo alimento.");
       if (!trovati.length) {
         // il cibo non e nel database (per esempio una voce personale): blocco la riga gia presente nella previsione di oggi
         const nomeBase = norm(pezzi[0]).split("(")[0].trim();
@@ -3470,13 +3473,25 @@ function act(a, el) {
       }
       const pasto = pastoDiPreferito(norm(pezzi[0]));
       const righe = trovati.map((x) => {
-        let g = (S.favGrams || {})[x.pz] || ((/whey|polvere/i.test(x.pz) || /whey|polvere/i.test(x.hit.name)) ? 15 : (grammiNelNome(x.hit.name) || gramiAutomatici(x.hit)));
+        let g = (S.favGrams || {})[x.pz] || ((/whey|polvere/i.test(x.pz) || /whey|polvere/i.test(x.hit.name)) ? 15 : (grammiNelNome(x.hit.name) || (/weetabix/i.test(x.hit.name) ? grammiSoliti(x.hit.name) || x.hit.portion || 21 : gramiAutomatici(x.hit))));
         // carne e pesce: da 100 a 150 g
         if (/pollo|tacchino|cotolett|fesa|petto|manzo|tonno|merluzzo|nasello|pesce/i.test(x.pz)) g = Math.min(150, Math.max(100, g));
         return `${x.hit.name}, ${g} g`;
       });
       const primo = righe[0].replace(/^(.+?), (\d+ g)$/, `$1 (${pasto}), $2`);
-      const nuova = [primo, ...righe.slice(1)].join(" con ") + ", bloccato";
+      const nuova = [primo, ...righe.slice(1)].join(" con ") + (el.dataset.act === "fav-blocca" ? ", bloccato" : "");
+      if (el.dataset.act === "fav-mangiato") {
+        // finisce subito in Cosa hai mangiato, e la stessa riga esce dalla previsione
+        if (!window.confirm(`Segno come mangiato oggi: ${righe.join(" con ")}?`)) return;
+        const d = day(todayKey(), true);
+        parseDiary(righe.join("\n")).forEach((it) => d.meals.push({ id: uid(), slot: pasto, name: it.name, g: it.g || null, kcal: it.kcal, p: it.p, c: it.c, f: it.f }));
+        const mangiati = trovati.map((x) => norm(x.hit.name).trim());
+        S.plannedDinner = (S.plannedDinner || "").split("\n").filter((l) => l.trim() && !mangiati.includes(norm(l.split(/,|\s+con\s+/i)[0].replace(/\s*\((colazione|pranzo|spuntino|cena)\)/ig, "")).trim())).join("\n");
+        save(); render();
+        if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
+        favMsg("Aggiunto a Cosa hai mangiato.");
+        break;
+      }
       // stesso cibo gia nella previsione: la sostituisco con la riga bloccata, senza doppioni
       const gruppi = trovati.map((x) => foodGroup(x.hit.name));
       // stesso cibo gia nella previsione (bloccato o no): la riga nuova la sostituisce, senza doppioni
@@ -3489,7 +3504,7 @@ function act(a, el) {
       save(); render();
       // la finestra dei preferiti si aggiorna subito: il tasto diventa Bloccato oggi
       if (view.dialogPlan && dlg().open) $("#dlg-body").innerHTML = planDialogHtml();
-      favMsg(`${trovati[0].hit.name} bloccato per oggi (${pasto}).`);
+      favMsg(el.dataset.act === "fav-blocca" ? `${trovati[0].hit.name} bloccato per oggi (${pasto}).` : `${trovati[0].hit.name} aggiunto alla previsione (${pasto}).`);
       break;
     }
     case "pl-pick": {
